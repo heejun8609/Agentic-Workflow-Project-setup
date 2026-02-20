@@ -1,0 +1,533 @@
+# Claude Code Project Setup Guide
+
+> `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` 사용 설명서
+
+---
+
+## 목차
+
+1. [개요](#1-개요)
+2. [사전 준비](#2-사전-준비)
+3. [빠른 시작 (2 프롬프트)](#3-빠른-시작)
+4. [단계별 가이드 (5 프롬프트)](#4-단계별-가이드)
+5. [프로젝트 유형별 커스터마이징](#5-프로젝트-유형별-커스터마이징)
+6. [셋업 후 일상 워크플로우](#6-셋업-후-일상-워크플로우)
+7. [생성되는 파일 구조](#7-생성되는-파일-구조)
+8. [트러블슈팅](#8-트러블슈팅)
+9. [FAQ](#9-faq)
+10. [사용 시 주의사항](#10-사용-시-주의사항)
+
+---
+
+## 1. 개요
+
+### 이 가이드는 무엇인가
+
+`CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`는 **어떤 프로젝트에든** Claude Code AI 에이전트 환경을 구축하는 범용 프롬프트 모음입니다. 이 프롬프트를 입력하면 AI가 자동으로:
+
+- 프로젝트를 분석하여 **CLAUDE.md** (AI 지시사항) 생성
+- **PLAN.md** / **PROGRESS.md**로 작업 관리 체계 구축
+- 프로젝트에 맞는 **커스텀 스킬/에이전트** 설계 및 생성
+- **자율 워크플로우**로 AI가 반복 작업을 자동 수행
+
+### 누가 사용하는가
+
+- Claude Code를 처음 프로젝트에 도입하는 개발자
+- AI 에이전트가 프로젝트 규칙을 지키며 작업하도록 세팅하고 싶은 개발자
+- 반복 작업을 AI에게 위임하고 싶은 개발자
+
+### 소요 시간
+
+| 방법 | 프롬프트 수 | 소요 시간 |
+|------|-----------|----------|
+| 빠른 시작 | 2개 | 10~15분 |
+| 단계별 가이드 | 5개 | 20~30분 |
+
+---
+
+## 2. 사전 준비
+
+### 필수 조건
+
+- [x] Claude Code CLI가 설치되어 있음
+- [x] 프로젝트 폴더가 존재하고 기본 코드가 있음
+- [x] 터미널에서 프로젝트 폴더로 이동한 상태
+
+### 권장 조건
+
+- [x] git이 초기화되어 있음 (`git init` 완료)
+- [x] 패키지 매니저 설정 파일 존재 (`package.json`, `pyproject.toml`, `Cargo.toml` 등)
+- [x] 테스트 프레임워크가 설정되어 있음 (pytest, jest, etc.)
+
+### 시작 명령
+
+```bash
+cd /path/to/your/project
+claude
+```
+
+---
+
+## 3. 빠른 시작
+
+> 프롬프트 2개로 전체 셋업을 완료하는 방법
+
+### Prompt 1: 기반 구축 + 스킬 설계
+
+아래를 Claude Code에 그대로 복사-붙여넣기하세요. `{한 줄 설명}` 부분만 본인 프로젝트에 맞게 수정합니다.
+
+````
+이 프로젝트에 Claude Code AI 에이전트 환경을 구축해줘. 아래 단계를 순서대로 진행해:
+
+## 프로젝트 목표
+{한 줄 설명 — 예: "Next.js + Supabase 기반 할일 관리 앱", "Python FastAPI 백엔드 서비스", "Flutter 모바일 앱"}
+
+## 단계
+
+### 1. 프로젝트 분석 → CLAUDE.md 생성
+프로젝트를 탐색하여 CLAUDE.md를 생성해. 포함 항목:
+- Project Overview, Folder Structure, Core Concepts, Running Commands
+- AI Instructions (파일 Read 후 Edit, 테스트 필수, 커밋 금지, 서브에이전트 최대 3개)
+- Custom Skills & Agents 섹션 (빈 테이블로)
+
+### 2. PLAN.md + PROGRESS.md 생성
+- PLAN.md: 프로젝트 분석하여 TODO 체크리스트 작성 (우선순위 P0/P1/P2, 상태: [ ]/[~]/[x]/[!])
+- PROGRESS.md: Active 테이블 + 세션 요약 섹션
+- CLAUDE.md에 "세션 시작 시 PLAN.md, PROGRESS.md를 먼저 읽을 것" 규칙 추가
+
+### 3. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, .claude/ 추가
+
+### 4. 스킬/에이전트 추천
+프로젝트에 필요한 Skills, Agents를 카테고리별로 추천해줘:
+프로젝트관리 / 파이프라인 / 품질검증 / 분석진단 / 코드생성 / 문서릴리스 / 에이전트
+각각 이름, 설명, 사용 상황, 워크플로우 3~5단계를 포함해서.
+
+추천 결과를 보여주고 내 승인을 받은 뒤 다음 단계를 진행해.
+````
+
+> **AI가 스킬 추천 목록을 보여줍니다.** 목록을 검토하고 불필요한 것을 제거하거나 추가 요청하세요.
+> 승인할 준비가 되면 다음 프롬프트를 입력합니다.
+
+### Prompt 2: 스킬 생성 + 자동화
+
+````
+승인한 스킬들을 생성해줘.
+
+스킬 생성 규칙:
+- 디렉토리: .claude/skills/{name}/SKILL.md, 에이전트는 .claude/skills/agent/{name}/SKILL.md
+- YAML frontmatter 필수: name, description, argument-hint, allowed-tools
+- 필수 섹션 순서: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조(| File | Purpose | 테이블, ls 검증 실제경로만) → ## 워크플로우 → ## 결과 출력 → ## 예외사항(2개+)
+- 검증 스킬은 워크플로우에 PASS/FAIL 기준 포함
+
+함께 생성:
+- .claude/references/project-conventions.md (프로젝트 규칙)
+- .claude/references/skill-cross-reference.md (스킬 인덱스)
+- 메타 스킬 2개: verify-implementation (통합 검증), manage-skills (스킬 유지보수)
+- auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N)
+
+완료 후 CLAUDE.md의 Skills 섹션에 전체 스킬 목록 테이블 추가해줘.
+````
+
+> **완료!** 이제 `/status`로 현황을 확인하거나, `/auto-work --max-tasks 3`으로 AI 자율 작업을 시작할 수 있습니다.
+
+---
+
+## 4. 단계별 가이드
+
+> 각 단계의 결과를 확인하며 세밀하게 진행하는 방법
+
+### Prompt 1: 기반 구축 (Phase 1~3)
+
+````
+이 프로젝트를 분석하여 AI 에이전트 작업 환경을 구축해줘:
+
+1. CLAUDE.md 생성 — Project Overview, Folder Structure, Core Concepts, Running Commands, AI Instructions 포함
+2. PLAN.md 생성 — 프로젝트 분석하여 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[x]/[!] 상태)
+3. PROGRESS.md 생성 — Active 작업 테이블 + 세션 요약 섹션
+4. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, .claude/ 추가
+5. CLAUDE.md에 세션 시작 규칙 추가: 항상 PLAN.md + PROGRESS.md 먼저 읽기, 멀티에이전트 잠금 규칙
+````
+
+**확인할 것:**
+- [ ] CLAUDE.md에 프로젝트 구조가 정확히 반영되었는가
+- [ ] PLAN.md의 TODO 항목들이 실제로 의미 있는 개선사항인가
+- [ ] .gitignore에 4개 패턴이 추가되었는가
+
+> 문제가 있으면 "CLAUDE.md의 Folder Structure에서 src/utils/ 디렉토리가 빠졌어. 추가해줘" 처럼 수정 요청
+
+### Prompt 2: 스킬 설계 (Phase 4)
+
+````
+이 프로젝트에 필요한 Skills과 Agents를 추천해줘.
+카테고리: 프로젝트관리 / 파이프라인 / 품질검증 / 분석진단 / 코드생성 / 문서릴리스 / 에이전트
+각각 이름(kebab-case), 한 줄 설명, 사용 상황, 워크플로우(3~5단계)를 포함해.
+실제로 자주 쓸 것만 선별하고, 너무 많이 만들지 마.
+````
+
+**확인할 것:**
+- [ ] 스킬 개수가 적절한가 (10~20개 권장, 30개 이상은 과도)
+- [ ] 각 스킬의 용도가 명확하고 겹치지 않는가
+- [ ] 에이전트 스킬이 정말 자율 수행이 필요한 작업인가
+
+> 불필요한 스킬을 제거하거나 추가를 요청하세요:
+> "deploy 스킬은 필요없어. 대신 db-migrate 스킬을 추가해줘"
+
+### Prompt 3: 스킬 생성 (Phase 5~6)
+
+````
+승인한 스킬들을 .claude/skills/ 하위에 생성해줘. 아래 품질 기준을 반드시 지켜:
+
+YAML frontmatter: name(디렉토리명 일치), description, argument-hint, allowed-tools
+필수 섹션 순서: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조(| File | Purpose | 테이블, ls검증 실제경로) → ## 워크플로우(### Step N) → ## 결과 출력 → ## 예외사항(2개+, "다음은 문제가 아닙니다")
+검증 스킬: 워크플로우에 PASS/FAIL 기준 필수
+
+레퍼런스도 함께 생성:
+- .claude/references/project-conventions.md
+- .claude/references/skill-cross-reference.md
+
+완료 후 CLAUDE.md Skills 섹션에 목록 테이블 추가.
+````
+
+**확인할 것:**
+- [ ] 모든 스킬에 `name` 필드가 있는가
+- [ ] `## 참조` 테이블의 파일 경로가 실제 존재하는가
+- [ ] `## 예외사항`이 현실적인 케이스인가
+
+### Prompt 4: 메타 스킬 (Phase 7)
+
+````
+스킬 시스템의 자기 유지보수를 위한 메타 스킬 2개를 생성해줘:
+
+1. verify-implementation — 모든 verify-* 스킬을 순차 실행, PASS/FAIL 판정, 이슈 수정 제안, 재검증
+2. manage-skills — git 변경사항 분석 → 스킬 커버리지 매핑 → UPDATE/CREATE 제안 → 품질 기준 강제
+
+동일한 스킬 품질 기준(frontmatter, 실행 시점, 참조 테이블, 예외사항)을 적용해.
+````
+
+### Prompt 5: 자율 워크플로우 (Phase 8)
+
+````
+auto-work 스킬을 생성해줘:
+PLAN.md에서 작업 선택 → 실행 → 검증 → 기록 → 반복
+안전장치: --max-tasks N(기본 3), 실패 시 [!] 표시, 서브에이전트 최대 3개
+
+생성 후 바로 실행해줘:
+/auto-work --max-tasks 2
+````
+
+---
+
+## 5. 프로젝트 유형별 커스터마이징
+
+### Prompt 1의 `{한 줄 설명}` 예시
+
+프로젝트 유형에 따라 이 부분만 바꾸면 AI가 자동으로 적절한 스킬을 추천합니다:
+
+| 프로젝트 유형 | 한 줄 설명 예시 | AI가 자동 추천하는 스킬 예시 |
+|-------------|---------------|--------------------------|
+| **웹 프론트엔드** | "Next.js 14 + TypeScript 이커머스 플랫폼" | lint-check, build, component-gen, a11y-audit |
+| **백엔드 API** | "FastAPI + PostgreSQL REST API 서비스" | api-test, db-migrate, endpoint-gen, load-test |
+| **모바일 앱** | "Flutter 크로스플랫폼 헬스케어 앱" | build-ios, build-android, widget-gen, ui-test |
+| **데이터 파이프라인** | "Python 기반 ML 학습 데이터 생성 파이프라인" | pipeline, validate, augment-impact, data-diff |
+| **인프라/DevOps** | "Terraform + Kubernetes 인프라 관리" | plan-infra, apply-check, drift-detect, cost-audit |
+| **라이브러리** | "TypeScript 유틸리티 라이브러리 (npm 패키지)" | test, lint, build, publish, api-doc-gen |
+| **모노레포** | "Turborepo 기반 풀스택 모노레포 (앱 3개 + 공유 패키지)" | workspace-check, dep-graph, affected-test |
+
+### 추가 지시 예시
+
+스킬 설계(Prompt 2) 단계에서 프로젝트 특성에 맞는 추가 지시를 붙일 수 있습니다:
+
+```
+# 테스트 중심 프로젝트라면:
+추가로 테스트 관련 스킬을 강화해줘: test-coverage, mutation-test, snapshot-update
+
+# 보안이 중요한 프로젝트라면:
+보안 검증 에이전트를 반드시 포함해줘: dependency-audit, secret-scan, owasp-check
+
+# 문서화가 중요한 프로젝트라면:
+문서 관련 스킬을 추가해줘: api-doc-gen, storybook-update, changelog-gen
+```
+
+---
+
+## 6. 셋업 후 일상 워크플로우
+
+### 세션 시작 시
+
+```bash
+claude                    # Claude Code 실행 — 자동으로 CLAUDE.md 읽음
+```
+
+AI가 자동으로 PLAN.md, PROGRESS.md를 읽고 현재 상태를 보고합니다.
+
+### 자주 쓰는 명령
+
+```
+/status                   # 현재 프로젝트 상태 + 다음 작업 확인
+/auto-work --max-tasks 3  # AI가 자율적으로 3개 작업 수행
+/validate                 # 품질 검증 실행
+/health-check             # 빠른 상태 점검
+```
+
+### 세션 종료 시
+
+```
+/wrap-up                  # PROGRESS.md에 세션 기록 추가 + PLAN.md 갱신
+```
+
+### 코드 변경 후 스킬 유지보수
+
+```
+/manage-skills            # 변경된 파일 분석 → 스킬 업데이트/생성 제안
+/verify-implementation    # 전체 검증 스킬 실행 → 이슈 수정
+```
+
+### 작업 흐름 다이어그램
+
+```
+[세션 시작]
+    │
+    ▼
+CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md 읽기
+    │
+    ▼
+/status (현황 확인)
+    │
+    ├── 수동 작업 ──→ 직접 코딩 ──→ 테스트 ──→ /wrap-up
+    │
+    └── 자동 작업 ──→ /auto-work --max-tasks N
+                          │
+                          ├── 작업 선택 (PLAN.md)
+                          ├── 실행 (스킬/에이전트 호출)
+                          ├── 검증 (테스트/validate)
+                          ├── 기록 (PROGRESS.md)
+                          └── 반복 (N회까지)
+                               │
+                               ▼
+                          /wrap-up (세션 종료)
+```
+
+---
+
+## 7. 생성되는 파일 구조
+
+셋업 완료 후 프로젝트에 추가되는 파일들:
+
+```
+your-project/
+├── CLAUDE.md                          # AI 에이전트 지시사항 (진입점)
+├── PLAN.md                            # 작업 계획 TODO 체크리스트
+├── PROGRESS.md                        # 작업 진행 기록
+├── .gitignore                         # ← 4개 패턴 추가됨
+│
+└── .claude/
+    ├── skills/                        # 커스텀 스킬
+    │   ├── status/SKILL.md            # 프로젝트 현황
+    │   ├── validate/SKILL.md          # 품질 검증
+    │   ├── health-check/SKILL.md      # 빠른 점검
+    │   ├── auto-work/SKILL.md         # 자율 작업 루프
+    │   ├── wrap-up/SKILL.md           # 세션 종료
+    │   ├── verify-implementation/SKILL.md  # 통합 검증 (메타)
+    │   ├── manage-skills/SKILL.md          # 스킬 유지보수 (메타)
+    │   ├── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
+    │   └── agent/                     # 에이전트 스킬
+    │       └── {에이전트들}/SKILL.md
+    │
+    └── references/                    # 공유 참조 문서
+        ├── project-conventions.md     # 프로젝트 규칙
+        └── skill-cross-reference.md   # 스킬 인덱스
+```
+
+### 각 파일의 역할
+
+| 파일 | 역할 | 수정 주체 |
+|------|------|----------|
+| `CLAUDE.md` | AI 세션 시작 시 자동 로드되는 지시사항 | 사용자 + AI |
+| `PLAN.md` | 미완료 작업 목록 (TODO) | AI가 자동 갱신 |
+| `PROGRESS.md` | 완료된 작업 기록 | AI가 세션별 기록 |
+| `.claude/skills/*/SKILL.md` | 반복 작업 정형화 | 사용자 승인 후 AI 생성 |
+| `.claude/references/*.md` | 스킬이 참조하는 공유 지식 | AI가 생성, 사용자 검토 |
+
+---
+
+## 8. 트러블슈팅
+
+### "CLAUDE.md를 찾을 수 없다"
+
+```bash
+# 현재 디렉토리 확인
+pwd
+# 프로젝트 루트에서 Claude Code를 실행해야 함
+cd /path/to/your/project && claude
+```
+
+### "스킬이 너무 많이 생성되었다"
+
+Phase 4(스킬 설계)에서 AI에게 명확히 지시:
+
+```
+스킬은 최대 15개까지만. 가장 자주 쓸 것만 선별해줘.
+프로젝트관리 3개 + 파이프라인 3개 + 품질검증 3개 + 에이전트 2개 + 기타 4개 정도.
+```
+
+### "스킬의 참조 파일 경로가 잘못되었다"
+
+검증 명령어:
+
+```bash
+# 모든 스킬의 참조 파일 경로가 실제 존재하는지 확인
+find .claude/skills -name 'SKILL.md' -exec sh -c '
+  grep "^| \`" "$1" | sed "s/.*\`\([^\`]*\)\`.*/\1/" | while read f; do
+    ls "$f" 2>/dev/null || echo "MISSING in $1: $f"
+  done
+' _ {} \;
+```
+
+또는 AI에게 직접 요청:
+
+```
+모든 스킬의 ## 참조 테이블에 있는 파일 경로를 ls로 검증하고, 존재하지 않는 경로를 수정해줘.
+```
+
+### "auto-work가 무한 루프에 빠진다"
+
+안전장치가 작동해야 합니다. 작동하지 않으면:
+
+```
+/auto-work --max-tasks 1 --interactive
+```
+
+`--interactive`로 매 작업마다 사용자 확인을 거치게 합니다.
+
+### "팀원과 AI 설정을 공유하고 싶다"
+
+**방법 A**: CLAUDE.md만 커밋 (권장)
+```bash
+# .gitignore 수정: CLAUDE.md 줄 제거
+# PLAN.md, PROGRESS.md, .claude/는 개인별 유지
+git add CLAUDE.md && git commit -m "Add AI agent instructions"
+```
+
+**방법 B**: 별도 브랜치로 관리
+```bash
+git checkout -b ai-setup
+git add CLAUDE.md PLAN.md .claude/
+git commit -m "AI agent environment setup"
+# 메인 브랜치에는 머지하지 않음
+```
+
+---
+
+## 9. FAQ
+
+### Q: 기존 프로젝트에도 적용할 수 있나?
+
+**A:** 네. 빈 프로젝트든 기존 프로젝트든 상관없이 적용 가능합니다. 기존 프로젝트의 경우 AI가 코드를 분석하여 더 정확한 CLAUDE.md와 스킬을 생성합니다.
+
+### Q: 스킬을 나중에 추가/수정할 수 있나?
+
+**A:** 네. 두 가지 방법이 있습니다:
+- **수동**: `.claude/skills/{name}/SKILL.md`를 직접 편집하거나 새로 생성
+- **자동**: `/manage-skills`를 실행하면 AI가 코드 변경을 분석하여 스킬 추가/수정을 제안
+
+### Q: 영어 프로젝트에도 사용 가능한가?
+
+**A:** 네. Prompt 1의 `{한 줄 설명}`을 영어로 작성하고, 추가 지시를 붙이세요:
+
+```
+모든 스킬과 문서를 영어로 작성해줘. 섹션명도 영어로:
+## When to Run, ## Related Files, ## Workflow, ## Exceptions
+```
+
+### Q: PLAN.md의 TODO 항목이 마음에 들지 않는다
+
+**A:** 직접 수정하거나 AI에게 재생성 요청하세요:
+
+```
+PLAN.md를 다시 작성해줘. 다음 우선순위에 집중해:
+P0: 테스트 커버리지 80% 달성
+P1: API 응답 속도 200ms 이하 최적화
+P2: 코드 리팩토링
+```
+
+### Q: `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` 자체를 프로젝트에 포함해야 하나?
+
+**A:** 아니요. 이 파일은 **셋업 시에만 참고하는 가이드**입니다. 셋업이 끝나면 필요 없습니다. 다른 프로젝트에서 재사용하고 싶다면 개인 디렉토리에 보관하세요.
+
+### Q: 빠른 시작과 단계별 가이드의 결과물에 차이가 있나?
+
+**A:** 최종 결과물은 동일합니다. 차이는 **피드백 기회**입니다:
+- **빠른 시작**: AI가 스킬을 추천하는 시점에서 1번 검토
+- **단계별 가이드**: CLAUDE.md, 스킬 설계, 스킬 생성, 메타 스킬 총 4번 검토
+
+프로젝트 규모가 크거나 특수한 요구사항이 있으면 단계별 가이드를 권장합니다.
+
+---
+
+## 10. 사용 시 주의사항
+
+### 토큰 및 비용
+
+- **전체 셋업에 상당한 토큰을 소비**합니다. 빠른 시작(Prompt 2개)도 약 50K~100K+ 토큰을 사용할 수 있으며, 단계별 가이드(5개)는 그 이상입니다.
+- CLAUDE.md는 **매 세션 시작 시 자동 로드**됩니다. 파일이 길수록 매 세션마다 토큰이 낭비되므로, 핵심만 간결하게 유지하고 상세 내용은 `.claude/references/`로 분리하세요.
+- 스킬이 많을수록 AI의 시스템 프롬프트가 커집니다. **실제로 자주 쓰는 스킬만** 유지하세요 (10~20개 권장, 30개 초과 시 응답 품질 저하 가능).
+
+### 셋업 전 백업
+
+- 기존에 CLAUDE.md, PLAN.md, PROGRESS.md가 있는 프로젝트에서 실행하면 **기존 파일이 덮어씌워질 수 있습니다**. 반드시 실행 전 git commit하거나 백업하세요.
+- 스킬 대량 생성(Phase 5) 전에도 현재 상태를 커밋해두면 `git checkout`으로 원복할 수 있습니다.
+
+### AI 생성물 검토 필수
+
+- **PLAN.md의 TODO 항목**은 AI가 프로젝트를 분석하여 자동 생성한 것입니다. 실제로 의미 있는 작업인지, 우선순위가 적절한지 반드시 사람이 검토하세요.
+- **스킬의 `## 참조` 파일 경로**가 실제로 존재하는지 확인하세요. AI가 추측으로 경로를 생성하는 경우가 있습니다.
+- CLAUDE.md의 **Folder Structure**가 실제 프로젝트 구조와 일치하는지 확인하세요. 누락된 디렉토리나 잘못된 설명이 있으면 이후 세션에서 AI가 잘못된 판단을 합니다.
+
+### auto-work (자율 루프) 안전
+
+- `auto-work`는 AI가 **자율적으로 코드를 수정**합니다. 처음 사용할 때는 반드시 `--max-tasks 1 --interactive`로 시작하여 AI의 작업 방식을 확인하세요.
+- 자율 루프 중 테스트가 실패하면 `[!]` 상태로 표시하고 건너뛰지만, **부분적으로 수정된 코드가 남을 수 있습니다**. 실행 전 clean working tree 상태를 유지하세요.
+- 프로덕션 코드에서는 `auto-work` 결과를 반드시 사람이 리뷰한 후 커밋하세요.
+
+### .gitignore 전략
+
+- 기본 설정은 CLAUDE.md, PLAN.md, PROGRESS.md, .claude/ 모두 `.gitignore`에 추가합니다. 이렇게 하면 **팀원과 AI 설정을 공유할 수 없습니다**.
+- 팀 공유가 필요하면 CLAUDE.md만 `.gitignore`에서 제거하여 커밋하고, PLAN.md/PROGRESS.md는 개인별로 유지하는 것을 권장합니다.
+- `.claude/skills/`를 팀과 공유하려면 별도 브랜치로 관리하거나, `.gitignore`에서 `.claude/` 패턴을 제거하세요.
+
+### 프로젝트 구조 변경 시
+
+- 프로젝트 구조(폴더명, 파일 위치)를 변경하면 **스킬의 `## 참조` 경로가 깨집니다**. 구조 변경 후 `/manage-skills`를 실행하거나, 수동으로 경로를 업데이트하세요.
+- CLAUDE.md의 Folder Structure 섹션도 함께 갱신해야 합니다. 오래된 구조 정보는 AI의 판단을 오도합니다.
+
+### 다른 AI 도구와의 관계
+
+- 이 셋업은 **Claude Code 전용**입니다. Cursor, GitHub Copilot, Windsurf 등 다른 AI 도구는 CLAUDE.md나 `.claude/skills/`를 인식하지 않습니다.
+- Cursor를 함께 사용하는 경우 `.cursorrules` 파일을 별도로 유지하세요. CLAUDE.md와 `.cursorrules`를 동기화하려면 수동으로 관리해야 합니다.
+
+### 대규모 프로젝트
+
+- 파일 수가 수천 개인 모노레포에서는 Phase 1의 프로젝트 분석이 **오래 걸리거나 불완전**할 수 있습니다. 이 경우 분석 범위를 명시하세요:
+  ```
+  이 프로젝트의 src/ 디렉토리만 분석하여 CLAUDE.md를 생성해줘. node_modules/와 dist/는 무시해.
+  ```
+- CLAUDE.md에 모든 폴더를 나열하지 마세요. 핵심 디렉토리만 포함하고 나머지는 생략합니다.
+
+### 세션 간 상태 관리
+
+- **PLAN.md와 PROGRESS.md가 유일한 지속 상태**입니다. 이 파일이 손상/삭제되면 작업 이력을 복구할 수 없습니다. 중요한 마일스톤 후에는 수동 백업을 권장합니다.
+- 멀티 에이전트(여러 Claude Code 세션 병렬) 사용 시, PLAN.md의 `[~]` 잠금 규칙을 지키지 않으면 **같은 파일을 동시에 수정하는 충돌**이 발생할 수 있습니다.
+
+### PROMPT 파일 관리
+
+- `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`와 이 가이드(`CLAUDE_CODE_PROJECT_SETUP_GUIDE.md`)는 **셋업 시에만 참고하는 문서**입니다. 셋업 완료 후 프로젝트에 남겨둘 필요 없습니다.
+- 다른 프로젝트에서 재사용하려면 개인 디렉토리(`~/docs/` 등)에 보관하세요.
+
+---
+
+## 참고 문서
+
+| 문서 | 위치 | 용도 |
+|------|------|------|
+| 셋업 프롬프트 (원본) | `docs/CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` | 8 Phase + Appendix(체크리스트) |
+| 이 사용 설명서 | `docs/CLAUDE_CODE_PROJECT_SETUP_GUIDE.md` | 실전 사용법 + 복사-붙여넣기 프롬프트 |
