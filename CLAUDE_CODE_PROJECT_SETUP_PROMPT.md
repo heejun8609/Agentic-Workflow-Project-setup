@@ -239,23 +239,23 @@ allowed-tools: Read, Grep, Glob, Bash
 에이전트는 스킬과 다른 시스템이다. 별도 컨텍스트 윈도우에서 격리 실행되며,
 Claude가 description을 기반으로 자동 위임한다.
 
-### 디렉토리 구조
-`.claude/agents/{agent-name}/SKILL.md`
+### 파일 구조
+`.claude/agents/{agent-name}.md` (단일 마크다운 파일, 폴더 아님)
 
 ### YAML Frontmatter
 
 ---
 name: {agent-name}
 description: {자동 위임 트리거 조건을 포함한 구체적 설명}. {어떤 상황에서 사용하는지}.
-tools: [{사용할 도구 목록}]
+tools: Read, Grep, Glob, Bash
 model: inherit                         # 선택: haiku(경량), sonnet(기본), opus(고품질)
 memory: project                        # 선택: 세션 간 학습 보존 (user/project/local)
 ---
 
 **필수 필드**:
-- `name`: 디렉토리명과 일치 (kebab-case)
+- `name`: 파일명과 일치 (kebab-case, 예: `my-agent` → `my-agent.md`)
 - `description`: Claude가 자동 위임 여부를 판단하는 기준. 구체적으로 작성할 것
-- `tools`: 에이전트가 사용할 도구 배열 (예: [Read, Grep, Glob, Bash])
+- `tools`: 에이전트가 사용할 도구 (쉼표 구분, 예: Read, Grep, Glob, Bash)
 
 **선택 필드** (필요한 것만 사용):
 - `model`: 에이전트 실행 모델 (기본: inherit = 부모 모델 상속)
@@ -282,7 +282,7 @@ memory: project                        # 선택: 세션 간 학습 보존 (user/
 ---
 name: {agent-name}
 description: {구체적 설명 — Claude가 이 설명을 보고 자동 위임 여부를 결정한다}.
-tools: [Read, Grep, Glob, Bash]
+tools: Read, Grep, Glob, Bash
 model: inherit
 ---
 
@@ -351,9 +351,9 @@ description은 Claude가 자동 위임 여부를 결정하는 핵심이다.
 - [ ] 일관된 마크다운 형식 (닫히지 않은 코드 블록 없음, 테이블 열 일치)
 
 ### 에이전트 품질 기준 (모든 에이전트가 충족해야 함)
-- [ ] `name` 필드가 frontmatter에 존재하고 디렉토리명과 일치
+- [ ] `name` 필드가 frontmatter에 존재하고 파일명과 일치 (예: `my-agent` → `my-agent.md`)
 - [ ] `description` 필드가 자동 위임 트리거 조건을 포함하여 구체적으로 작성됨
-- [ ] `tools` 필드가 배열 형식으로 존재 (예: [Read, Grep, Glob, Bash])
+- [ ] `tools` 필드가 쉼표 구분 형식으로 존재 (예: Read, Grep, Glob, Bash)
 - [ ] `## 실행 시점` 섹션에 3개 이상의 구체적 트리거 조건
 - [ ] `## 참조` 섹션이 `| File | Purpose |` 테이블 형식
 - [ ] 워크플로우가 5단계 (분석→계획→실행→검증→보고) 구조
@@ -481,10 +481,10 @@ Phase 8 → 자율 워크플로우 실행 (자동화)
 | # | 항목 | 검증 방법 |
 |---|------|----------|
 | 1 | 위치가 `.claude/agents/` 하위 | 디렉토리 경로 확인 |
-| 2 | `name` 필드가 frontmatter에 존재 | `grep "^name:" SKILL.md` |
-| 3 | `name`이 디렉토리명과 일치 | 디렉토리명 vs name 필드 비교 |
+| 2 | `name` 필드가 frontmatter에 존재 | `grep "^name:" {name}.md` |
+| 3 | `name`이 파일명과 일치 | 파일명(확장자 제외) vs name 필드 비교 |
 | 4 | `description`이 자동 위임 조건을 구체적으로 포함 | 트리거 상황이 명시되어 있는지 |
-| 5 | `tools` 필드가 배열 형식으로 존재 | `grep "^tools:" SKILL.md` |
+| 5 | `tools` 필드가 쉼표 구분 형식으로 존재 | `grep "^tools:" {name}.md` |
 | 6 | `## 실행 시점` 섹션에 3개 이상 트리거 조건 | bullet 항목 수 확인 |
 | 7 | `## 참조` 섹션이 테이블 형식 | `\| File \| Purpose \|` 패턴 존재 |
 | 8 | 워크플로우가 5단계 구조 (분석→계획→실행→검증→보고) | 5개 단계 존재 확인 |

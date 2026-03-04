@@ -154,7 +154,7 @@ claude
 
 스킬/에이전트 생성 규칙:
 - 스킬: .claude/skills/{name}/SKILL.md (frontmatter: name, description, argument-hint, allowed-tools)
-- 에이전트: .claude/agents/{name}.md (frontmatter: name, description, tools 배열)
+- 에이전트: .claude/agents/{name}.md (frontmatter: name, description, tools 쉼표 구분)
 - 필수 섹션 순서: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조(| File | Purpose | 테이블, ls 검증 실제경로만) → ## 워크플로우 → ## 결과 출력 → ## 예외사항(2개+)
 - 검증 스킬은 워크플로우에 PASS/FAIL 기준 포함
 
@@ -221,7 +221,7 @@ claude
 - 필수 섹션: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조 → ## 워크플로우 → ## 결과 출력 → ## 예외사항(2개+)
 
 에이전트 (.claude/agents/{name}.md):
-- YAML frontmatter: name, description(자동 위임 조건 포함), tools(배열)
+- YAML frontmatter: name, description(자동 위임 조건 포함), tools(쉼표 구분)
 - 워크플로우 5단계: 분석→계획→실행→검증→보고
 
 검증 스킬: 워크플로우에 PASS/FAIL 기준 필수
