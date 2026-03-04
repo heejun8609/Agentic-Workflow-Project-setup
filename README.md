@@ -160,6 +160,41 @@ claude
 > **AI가 스킬 추천 목록을 보여줍니다.** 목록을 검토하고 불필요한 것을 제거하거나 추가 요청하세요.
 > 승인할 준비가 되면 다음 프롬프트를 입력합니다.
 
+<details>
+<summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
+
+**CLAUDE.md — Project Overview (발췌)**
+```
+BMW 차량 진단 데이터를 활용한 ML 학습용 데이터셋 생성 파이프라인.
+Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
+```
+
+**PLAN.md — P0 항목 (발췌)**
+```
+## P0 — Critical (이번 스프린트)
+- [x] 원본 데이터 수집 파이프라인 구현 (src/collect/)
+- [x] 전처리 모듈 구현 — 결측치 처리, 정규화 (src/preprocess/)
+- [ ] 데이터 증강 모듈 구현 — SMOTE, 노이즈 주입 (src/augment/)
+- [ ] 검증 모듈 구현 — 스키마 검증, 분포 검증 (src/validate/)
+- [ ] 최종 데이터셋 50K 샘플 달성
+```
+
+**스킬 추천 목록 (예시)**
+
+| 카테고리 | 이름 | 설명 |
+|---------|------|------|
+| 프로젝트관리 | `status` | 현황 대시보드 |
+| 파이프라인 | `pipeline` | 전체 파이프라인 순차 실행 |
+| 품질검증 | `validate-dataset` | 데이터셋 PASS/FAIL 검증 |
+| 프로젝트관리 | `auto-work` | PLAN.md 기반 자율 작업 루프 |
+| 메타 | `verify-implementation` | 통합 검증 오케스트레이터 |
+| 메타 | `manage-skills` | 스킬 유지보수 |
+| 에이전트 | `quality-auditor` | 데이터셋 품질 종합 감사 |
+
+> 전체 예시: [`examples/bmw-ml-dataset/`](examples/bmw-ml-dataset/)
+
+</details>
+
 ### Prompt 2: 스킬 생성 + 자동화
 
 ````
@@ -181,6 +216,32 @@ claude
 ````
 
 > **완료!** 이제 `/status`로 현황을 확인하거나, `/auto-work --max-tasks 3`으로 AI 자율 작업을 시작할 수 있습니다.
+
+<details>
+<summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
+
+**validate-dataset 스킬 frontmatter**
+```yaml
+name: validate-dataset
+description: 데이터셋 품질을 검증합니다 — 스키마, 분포, 중복, 슬롯 커버리지를 점검하고 PASS/FAIL 판정합니다.
+argument-hint: "[선택사항: --stage raw|processed|final]"
+allowed-tools: Read, Grep, Glob, Bash
+```
+
+**CLAUDE.md — Skills 테이블 (발췌)**
+
+| Skill | 설명 | 사용 상황 |
+|-------|------|----------|
+| `/validate-dataset` | 데이터셋 품질 검증 | 파이프라인 실행 후, PR 생성 전 |
+| `/pipeline` | 전체 파이프라인 순차 실행 | 데이터 갱신이 필요할 때 |
+| `/status` | 프로젝트 현황 대시보드 | 세션 시작 시 |
+| `/auto-work` | PLAN.md 기반 자율 작업 루프 | 반복 작업 자동화 시 |
+| `/verify-implementation` | 전체 검증 스킬 통합 실행 | 기능 구현 완료 후 |
+| `/manage-skills` | 스킬 유지보수 및 갱신 | 코드 구조 변경 후 |
+
+> 전체 예시: [`examples/bmw-ml-dataset/`](examples/bmw-ml-dataset/)
+
+</details>
 
 ---
 
@@ -205,6 +266,35 @@ claude
 - .gitignore에 4개 패턴(CLAUDE.md, PLAN.md, PROGRESS.md, .claude/)이 추가되었는가
 ````
 
+<details>
+<summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
+
+**CLAUDE.md — Project Overview (발췌)**
+```
+BMW 차량 진단 데이터를 활용한 ML 학습용 데이터셋 생성 파이프라인.
+Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
+```
+
+**PLAN.md — P0 항목 (발췌)**
+```
+## P0 — Critical (이번 스프린트)
+- [x] 원본 데이터 수집 파이프라인 구현 (src/collect/)
+- [ ] 데이터 증강 모듈 구현 — SMOTE, 노이즈 주입 (src/augment/)
+- [ ] 최종 데이터셋 50K 샘플 달성
+```
+
+**PROGRESS.md — 헤더 (발췌)**
+```
+## 진행 중인 작업 (Active)
+| ID | 작업 | 담당 | 시작 시간 |
+|----|------|------|----------|
+| — | 현재 활성 작업 없음 | — | — |
+```
+
+> 전체 예시: [`examples/bmw-ml-dataset/CLAUDE.md`](examples/bmw-ml-dataset/CLAUDE.md), [`PLAN.md`](examples/bmw-ml-dataset/PLAN.md), [`PROGRESS.md`](examples/bmw-ml-dataset/PROGRESS.md)
+
+</details>
+
 ### Prompt 2: 스킬 설계 (Phase 4)
 
 ````
@@ -218,6 +308,30 @@ claude
 - 각 스킬의 용도가 명확하고 겹치지 않는가
 - 에이전트가 정말 자율 수행이 필요한 작업인가
 ````
+
+<details>
+<summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
+
+**스킬 추천 테이블**
+
+| 카테고리 | 이름 | 설명 | 워크플로우 |
+|---------|------|------|----------|
+| 프로젝트관리 | `status` | 현황 대시보드 | PLAN.md 파싱 → 데이터셋 확인 → 대시보드 출력 |
+| 파이프라인 | `pipeline` | 전체 파이프라인 실행 | collect → preprocess → augment → validate |
+| 품질검증 | `validate-dataset` | 데이터셋 검증 | 스키마 → 분포 → 중복 → 커버리지 |
+| 프로젝트관리 | `auto-work` | 자율 작업 루프 | 작업 선택 → 실행 → 검증 → 기록 → 반복 |
+| 메타 | `verify-implementation` | 통합 검증 | verify-* 스킬 순차 실행 → PASS/FAIL |
+| 메타 | `manage-skills` | 스킬 유지보수 | git diff → 커버리지 매핑 → UPDATE/CREATE |
+
+**에이전트 추천**
+
+| 이름 | 설명 | 자동 위임 조건 |
+|------|------|--------------|
+| `quality-auditor` | 데이터셋 품질 종합 감사 | 데이터 품질 질문, 파이프라인 실행 후 |
+
+> 전체 예시: [`examples/bmw-ml-dataset/.claude/`](examples/bmw-ml-dataset/.claude/)
+
+</details>
 
 ### Prompt 3: 스킬/에이전트 생성 (Phase 5~6)
 
@@ -246,6 +360,29 @@ claude
 - ## 예외사항이 현실적인 케이스인가
 ````
 
+<details>
+<summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
+
+**validate-dataset — Step 1 PASS/FAIL 패턴 (발췌)**
+```markdown
+### Step 1: 스키마 검증
+- **PASS**: 모든 컬럼이 스키마와 일치하고 필수 필드에 null이 0%
+- **FAIL**: 컬럼 누락, 타입 불일치, 또는 필수 필드 null > 0%
+```
+
+**CLAUDE.md — Skills 테이블 (자동 생성됨)**
+
+| Skill | 설명 | 사용 상황 |
+|-------|------|----------|
+| `/validate-dataset` | 데이터셋 품질 검증 | 파이프라인 실행 후, PR 생성 전 |
+| `/pipeline` | 전체 파이프라인 순차 실행 | 데이터 갱신이 필요할 때 |
+| `/status` | 프로젝트 현황 대시보드 | 세션 시작 시 |
+| `/auto-work` | PLAN.md 기반 자율 작업 루프 | 반복 작업 자동화 시 |
+
+> 전체 예시: [`validate-dataset/SKILL.md`](examples/bmw-ml-dataset/.claude/skills/validate-dataset/SKILL.md)
+
+</details>
+
 ### Prompt 4: 메타 스킬 (Phase 7)
 
 ````
@@ -257,6 +394,33 @@ claude
 동일한 스킬 품질 기준(frontmatter, 실행 시점, 참조 테이블, 예외사항)을 적용해.
 ````
 
+<details>
+<summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
+
+**verify-implementation 결과 (발췌)**
+```markdown
+## 통합 검증 결과
+| 스킬 | 결과 | 상세 |
+|------|------|------|
+| validate-dataset | ✅ PASS | 스키마, 분포, 중복, 커버리지 모두 통과 |
+
+종합: 1/1 스킬 PASS — 모든 검증 통과 ✅
+```
+
+**manage-skills 결과 (발췌)**
+```markdown
+## 스킬 유지보수 결과
+| 스킬 | 상태 | 조치 |
+|------|------|------|
+| validate-dataset | ✅ 최신 | 변경 없음 |
+| pipeline | ⚠️ UPDATE | 참조 경로 1건 수정 |
+| augment-impact | 🆕 CREATE | 신규 생성 권장 |
+```
+
+> 전체 예시: [`verify-implementation/SKILL.md`](examples/bmw-ml-dataset/.claude/skills/verify-implementation/SKILL.md), [`manage-skills/SKILL.md`](examples/bmw-ml-dataset/.claude/skills/manage-skills/SKILL.md)
+
+</details>
+
 ### Prompt 5: 자율 워크플로우 (Phase 8)
 
 ````
@@ -267,6 +431,31 @@ PLAN.md에서 작업 선택 → 실행 → 검증 → 기록 → 반복
 생성 후 바로 실행해줘:
 /auto-work --max-tasks 2
 ````
+
+<details>
+<summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
+
+**auto-work 워크플로우 요약**
+```
+PLAN.md 읽기 → P0 미완료 작업 선택 → 실행 → pytest 검증 → 기록 → 반복
+
+안전장치:
+  --max-tasks N (기본 3) — N개 작업 후 자동 중지
+  실패 시 [!] 표시하고 다음 작업으로 이동
+  서브 에이전트 최대 3개 병렬 제한
+```
+
+**auto-work 실행 결과 (예시)**
+
+| # | 작업 | 결과 | 소요 시간 |
+|---|------|------|----------|
+| 1 | 데이터 증강 모듈 구현 | ✅ 완료 | 8m |
+| 2 | 검증 모듈 구현 | ✅ 완료 | 6m |
+| 3 | 테스트 커버리지 80% | ⚠️ 실패 (68%) | 5m |
+
+> 전체 예시: [`auto-work/SKILL.md`](examples/bmw-ml-dataset/.claude/skills/auto-work/SKILL.md)
+
+</details>
 
 ---
 

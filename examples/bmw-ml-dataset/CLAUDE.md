@@ -1,0 +1,88 @@
+# BMW ML Dataset Project
+
+## Project Overview
+
+BMW 차량 진단 데이터를 활용한 ML 학습용 데이터셋 생성 파이프라인. Python 기반으로 원본 데이터 수집, 전처리, 증강, 검증을 자동화하여 고품질 학습 데이터를 생산한다.
+
+- **Tech Stack**: Python 3.11, pandas, scikit-learn, pytest, DVC
+- **Target**: 차량 고장 예측 모델 학습용 데이터셋 (50K+ 샘플)
+
+## Folder Structure
+
+```
+bmw-ml-dataset/
+├── src/
+│   ├── collect/          # 원본 데이터 수집 모듈
+│   ├── preprocess/       # 전처리 (정규화, 결측치, 인코딩)
+│   ├── augment/          # 데이터 증강 (오버샘플링, 노이즈 주입)
+│   └── validate/         # 검증 (스키마, 분포, 무결성)
+├── data/
+│   ├── raw/              # 원본 데이터 (DVC 추적)
+│   ├── processed/        # 전처리 완료 데이터
+│   └── final/            # 최종 학습 데이터셋
+├── tests/                # pytest 테스트
+├── configs/              # 파이프라인 설정 YAML
+├── scripts/              # 유틸리티 스크립트
+└── docs/                 # 프로젝트 문서
+```
+
+## Core Concepts
+
+| 용어 | 설명 |
+|------|------|
+| **DTC** | Diagnostic Trouble Code — 차량 고장 코드 |
+| **슬롯** | 데이터셋의 피처 카테고리 (sensor, dtc, mileage 등) |
+| **증강 비율** | 원본 대비 증강 데이터 비율 (기본 3x) |
+| **커버리지** | 전체 슬롯 중 유효 데이터가 있는 슬롯 비율 |
+
+## Running Commands
+
+```bash
+# 환경 설정
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# 파이프라인 실행
+python -m src.collect --config configs/collect.yaml
+python -m src.preprocess --config configs/preprocess.yaml
+python -m src.augment --config configs/augment.yaml
+python -m src.validate --config configs/validate.yaml
+
+# 테스트
+pytest tests/ -v --cov=src --cov-report=term-missing
+
+# 린트
+ruff check src/ tests/
+mypy src/
+```
+
+## AI Instructions
+
+1. 생성 결과물(`data/processed/`, `data/final/`)을 직접 수정하지 말고, `src/` 소스 코드를 수정하여 파이프라인을 재실행할 것
+2. 코드 수정 전 대상 파일을 반드시 Read한 후 Edit할 것
+3. 코드 변경 후 반드시 `pytest tests/ -v`를 실행하여 전체 PASS 확인할 것
+4. 명시적 요청 없이 git commit/push하지 말 것
+5. 서브 에이전트(Task tool) 병렬 처리 시 동시 최대 3개로 제한할 것
+6. 세션 시작 시 PLAN.md와 PROGRESS.md를 먼저 읽고 현재 상태를 보고할 것
+7. 작업 시작 시 PLAN.md에서 해당 항목을 `[~]`로 변경하고 담당자를 기록할 것
+8. 작업 완료 시 `[~]`→`[x]`, PROGRESS.md에 세션 기록을 추가할 것
+9. 다른 에이전트가 `[~]` 상태인 작업은 가져가지 말 것
+
+## Custom Skills & Agents
+
+### Skills (`.claude/skills/`)
+
+| Skill | 설명 | 사용 상황 |
+|-------|------|----------|
+| `/validate-dataset` | 데이터셋 품질 검증 (스키마, 분포, 중복) | 파이프라인 실행 후, PR 생성 전 |
+| `/pipeline` | 전체 파이프라인 순차 실행 | 데이터 갱신이 필요할 때 |
+| `/status` | 프로젝트 현황 대시보드 | 세션 시작 시, 작업 전환 시 |
+| `/auto-work` | PLAN.md 기반 자율 작업 루프 | 반복 작업 자동화 시 |
+| `/verify-implementation` | 전체 검증 스킬 통합 실행 | 기능 구현 완료 후 |
+| `/manage-skills` | 스킬 유지보수 및 갱신 | 코드 구조 변경 후 |
+
+### Agents (`.claude/agents/`)
+
+| Agent | 설명 |
+|-------|------|
+| `quality-auditor` | 데이터셋 품질 종합 감사 — 자동 위임으로 품질 이슈 탐지 |
