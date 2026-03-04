@@ -113,9 +113,9 @@ claude
 ````
 승인한 스킬들을 생성해줘.
 
-스킬 생성 규칙:
-- 디렉토리: .claude/skills/{name}/SKILL.md, 에이전트는 .claude/skills/agent/{name}/SKILL.md
-- YAML frontmatter 필수: name, description, argument-hint, allowed-tools
+스킬/에이전트 생성 규칙:
+- 스킬: .claude/skills/{name}/SKILL.md (frontmatter: name, description, argument-hint, allowed-tools)
+- 에이전트: .claude/agents/{name}.md (frontmatter: name, description, tools 배열)
 - 필수 섹션 순서: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조(| File | Purpose | 테이블, ls 검증 실제경로만) → ## 워크플로우 → ## 결과 출력 → ## 예외사항(2개+)
 - 검증 스킬은 워크플로우에 PASS/FAIL 기준 포함
 
@@ -172,20 +172,26 @@ claude
 > 불필요한 스킬을 제거하거나 추가를 요청하세요:
 > "deploy 스킬은 필요없어. 대신 db-migrate 스킬을 추가해줘"
 
-### Prompt 3: 스킬 생성 (Phase 5~6)
+### Prompt 3: 스킬/에이전트 생성 (Phase 5~6)
 
 ````
-승인한 스킬들을 .claude/skills/ 하위에 생성해줘. 아래 품질 기준을 반드시 지켜:
+승인한 스킬과 에이전트를 생성해줘. 아래 품질 기준을 반드시 지켜:
 
-YAML frontmatter: name(디렉토리명 일치), description, argument-hint, allowed-tools
-필수 섹션 순서: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조(| File | Purpose | 테이블, ls검증 실제경로) → ## 워크플로우(### Step N) → ## 결과 출력 → ## 예외사항(2개+, "다음은 문제가 아닙니다")
+스킬 (.claude/skills/{name}/SKILL.md):
+- YAML frontmatter: name(디렉토리명 일치), description, argument-hint, allowed-tools
+- 필수 섹션: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조 → ## 워크플로우 → ## 결과 출력 → ## 예외사항(2개+)
+
+에이전트 (.claude/agents/{name}.md):
+- YAML frontmatter: name, description(자동 위임 조건 포함), tools(배열)
+- 워크플로우 5단계: 분석→계획→실행→검증→보고
+
 검증 스킬: 워크플로우에 PASS/FAIL 기준 필수
 
 레퍼런스도 함께 생성:
 - .claude/references/project-conventions.md
 - .claude/references/skill-cross-reference.md
 
-완료 후 CLAUDE.md Skills 섹션에 목록 테이블 추가.
+완료 후 CLAUDE.md에 스킬/에이전트 목록 테이블 추가.
 ````
 
 **확인할 것:**
@@ -321,7 +327,7 @@ your-project/
 ├── .gitignore                         # ← 4개 패턴 추가됨
 │
 └── .claude/
-    ├── skills/                        # 커스텀 스킬
+    ├── skills/                        # 커스텀 스킬 (메인 대화에 지식 주입)
     │   ├── status/SKILL.md            # 프로젝트 현황
     │   ├── validate/SKILL.md          # 품질 검증
     │   ├── health-check/SKILL.md      # 빠른 점검
@@ -329,13 +335,14 @@ your-project/
     │   ├── wrap-up/SKILL.md           # 세션 종료
     │   ├── verify-implementation/SKILL.md  # 통합 검증 (메타)
     │   ├── manage-skills/SKILL.md          # 스킬 유지보수 (메타)
-    │   ├── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
-    │   └── agent/                     # 에이전트 스킬
-    │       └── {에이전트들}/SKILL.md
+    │   └── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
+    │
+    ├── agents/                        # 에이전트 (별도 컨텍스트에서 자율 실행)
+    │   └── {에이전트들}.md
     │
     └── references/                    # 공유 참조 문서
         ├── project-conventions.md     # 프로젝트 규칙
-        └── skill-cross-reference.md   # 스킬 인덱스
+        └── skill-cross-reference.md   # 스킬/에이전트 인덱스
 ```
 
 ### 각 파일의 역할
@@ -345,8 +352,9 @@ your-project/
 | `CLAUDE.md` | AI 세션 시작 시 자동 로드되는 지시사항 | 사용자 + AI |
 | `PLAN.md` | 미완료 작업 목록 (TODO) | AI가 자동 갱신 |
 | `PROGRESS.md` | 완료된 작업 기록 | AI가 세션별 기록 |
-| `.claude/skills/*/SKILL.md` | 반복 작업 정형화 | 사용자 승인 후 AI 생성 |
-| `.claude/references/*.md` | 스킬이 참조하는 공유 지식 | AI가 생성, 사용자 검토 |
+| `.claude/skills/*/SKILL.md` | 반복 작업 정형화 (스킬) | 사용자 승인 후 AI 생성 |
+| `.claude/agents/*.md` | 자율 실행 에이전트 | 사용자 승인 후 AI 생성 |
+| `.claude/references/*.md` | 스킬/에이전트가 참조하는 공유 지식 | AI가 생성, 사용자 검토 |
 
 ---
 
@@ -427,8 +435,8 @@ git commit -m "AI agent environment setup"
 ### Q: 스킬을 나중에 추가/수정할 수 있나?
 
 **A:** 네. 두 가지 방법이 있습니다:
-- **수동**: `.claude/skills/{name}/SKILL.md`를 직접 편집하거나 새로 생성
-- **자동**: `/manage-skills`를 실행하면 AI가 코드 변경을 분석하여 스킬 추가/수정을 제안
+- **수동**: 스킬은 `.claude/skills/{name}/SKILL.md`, 에이전트는 `.claude/agents/{name}.md`를 직접 편집하거나 새로 생성
+- **자동**: `/manage-skills`를 실행하면 AI가 코드 변경을 분석하여 스킬/에이전트 추가/수정을 제안
 
 ### Q: 영어 프로젝트에도 사용 가능한가?
 
@@ -493,11 +501,11 @@ P2: 코드 리팩토링
 
 - 기본 설정은 CLAUDE.md, PLAN.md, PROGRESS.md, .claude/ 모두 `.gitignore`에 추가합니다. 이렇게 하면 **팀원과 AI 설정을 공유할 수 없습니다**.
 - 팀 공유가 필요하면 CLAUDE.md만 `.gitignore`에서 제거하여 커밋하고, PLAN.md/PROGRESS.md는 개인별로 유지하는 것을 권장합니다.
-- `.claude/skills/`를 팀과 공유하려면 별도 브랜치로 관리하거나, `.gitignore`에서 `.claude/` 패턴을 제거하세요.
+- `.claude/skills/`와 `.claude/agents/`를 팀과 공유하려면 별도 브랜치로 관리하거나, `.gitignore`에서 `.claude/` 패턴을 제거하세요.
 
 ### 프로젝트 구조 변경 시
 
-- 프로젝트 구조(폴더명, 파일 위치)를 변경하면 **스킬의 `## 참조` 경로가 깨집니다**. 구조 변경 후 `/manage-skills`를 실행하거나, 수동으로 경로를 업데이트하세요.
+- 프로젝트 구조(폴더명, 파일 위치)를 변경하면 **스킬/에이전트의 `## 참조` 경로가 깨집니다**. 구조 변경 후 `/manage-skills`를 실행하거나, 수동으로 경로를 업데이트하세요.
 - CLAUDE.md의 Folder Structure 섹션도 함께 갱신해야 합니다. 오래된 구조 정보는 AI의 판단을 오도합니다.
 
 ### 다른 AI 도구와의 관계
@@ -529,5 +537,5 @@ P2: 코드 리팩토링
 
 | 문서 | 위치 | 용도 |
 |------|------|------|
-| 셋업 프롬프트 (원본) | `docs/CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` | 8 Phase + Appendix(체크리스트) |
-| 이 사용 설명서 | `docs/CLAUDE_CODE_PROJECT_SETUP_GUIDE.md` | 실전 사용법 + 복사-붙여넣기 프롬프트 |
+| 셋업 프롬프트 (원본) | `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` | 8 Phase + Appendix A/B/C |
+| 이 사용 설명서 | `README.md` | 실전 사용법 + 복사-붙여넣기 프롬프트 |
