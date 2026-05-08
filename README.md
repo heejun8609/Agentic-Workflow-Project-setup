@@ -28,7 +28,7 @@
 `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`는 **어떤 프로젝트에든** Claude Code AI 에이전트 환경을 구축하는 범용 프롬프트 모음입니다. 이 프롬프트를 입력하면 AI가 자동으로:
 
 - 프로젝트를 분석하여 **CLAUDE.md** (AI 지시사항) 생성
-- **PLAN.md** / **PROGRESS.md**로 작업 관리 체계 구축
+- **PLAN.md** / **PROGRESS.md** / **BACKLOG.md**로 작업 관리 체계 구축 (의존성 차단 작업은 BACKLOG로 분리)
 - 프로젝트에 맞는 **커스텀 스킬/에이전트** 설계 및 생성
 - **자율 워크플로우**로 AI가 반복 작업을 자동 수행
 
@@ -48,7 +48,7 @@
 |------|------|
 | **범용성** | 웹, 백엔드, 모바일, 데이터, 인프라 등 어떤 프로젝트에든 동일한 프롬프트로 적용 가능 |
 | **복사-붙여넣기 셋업** | 프롬프트 2~5개를 순서대로 입력하는 것만으로 AI 에이전트 환경이 완성됨 |
-| **세션 간 연속성** | PLAN.md / PROGRESS.md를 통해 AI가 이전 세션의 맥락을 이어받아 작업 |
+| **세션 간 연속성** | PLAN.md / PROGRESS.md / BACKLOG.md를 통해 AI가 이전 세션의 맥락과 차단 작업을 이어받음 |
 | **스킬/에이전트 분리** | 정형 작업(스킬)과 자율 작업(에이전트)을 명확히 분리하여 예측 가능한 AI 활용 |
 | **품질 기준 내장** | 스킬 생성 시 필수 섹션, PASS/FAIL 기준, 예외사항 등 품질 체크리스트가 강제됨 |
 | **자기 유지보수** | manage-skills / verify-implementation 메타 스킬이 코드 변경에 따라 스킬을 자동 갱신 |
@@ -142,12 +142,13 @@ claude
 - AI Instructions (파일 Read 후 Edit, 테스트 필수, 커밋 금지, 서브에이전트 최대 3개)
 - Custom Skills & Agents 섹션 (빈 테이블로)
 
-### 2. PLAN.md + PROGRESS.md 생성
-- PLAN.md: 프로젝트 분석하여 TODO 체크리스트 작성 (우선순위 P0/P1/P2, 상태: [ ]/[~]/[x]/[!])
+### 2. PLAN.md + PROGRESS.md + BACKLOG.md 생성
+- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[x]/[!]). 상단에 BACKLOG.md 링크
 - PROGRESS.md: Active 테이블 + 세션 요약 섹션
-- CLAUDE.md에 "세션 시작 시 PLAN.md, PROGRESS.md를 먼저 읽을 것" 규칙 추가
+- BACKLOG.md: 외부 의존성 차단 작업 ([BL-NN] ID, Blocker / Unblock trigger / Owner / Linked PLAN section 메타 필수)
+- CLAUDE.md에 추가 규칙: 세션 시작 시 세 파일 모두 읽기, BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 필요
 
-### 3. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, .claude/ 추가
+### 3. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가
 
 ### 4. 스킬/에이전트 추천
 프로젝트에 필요한 Skills, Agents를 카테고리별로 추천해줘:
@@ -177,6 +178,17 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - [ ] 데이터 증강 모듈 구현 — SMOTE, 노이즈 주입 (src/augment/)
 - [ ] 검증 모듈 구현 — 스키마 검증, 분포 검증 (src/validate/)
 - [ ] 최종 데이터셋 50K 샘플 달성
+
+> 의존성 대기 작업은 BACKLOG.md 참조
+```
+
+**BACKLOG.md — 의존성 차단 작업 (발췌)**
+```
+### [BL-01] BMW 실차 데이터 정식 액세스
+- Blocker: BMW IT 보안팀 API 키 발급 승인 대기
+- Unblock trigger: 액세스 키 발급 완료 + VPN 설정 가이드 수령
+- Owner: @morris
+- Linked PLAN section: P0 (해소 시 즉시 승격)
 ```
 
 **스킬 추천 목록 (예시)**
@@ -255,15 +267,17 @@ allowed-tools: Read, Grep, Glob, Bash
 이 프로젝트를 분석하여 AI 에이전트 작업 환경을 구축해줘:
 
 1. CLAUDE.md 생성 — Project Overview, Folder Structure, Core Concepts, Running Commands, AI Instructions 포함
-2. PLAN.md 생성 — 프로젝트 분석하여 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[x]/[!] 상태)
+2. PLAN.md 생성 — **지금 즉시 진행 가능한** 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[x]/[!] 상태). 상단에 BACKLOG.md 링크
 3. PROGRESS.md 생성 — Active 작업 테이블 + 세션 요약 섹션
-4. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, .claude/ 추가
-5. CLAUDE.md에 세션 시작 규칙 추가: 항상 PLAN.md + PROGRESS.md 먼저 읽기, 멀티에이전트 잠금 규칙
+4. BACKLOG.md 생성 — 외부 의존성 차단 작업을 [BL-NN] ID로 분리. 각 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section 메타 명시
+5. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가
+6. CLAUDE.md에 세션 시작 규칙 추가: 세 파일(PLAN/PROGRESS/BACKLOG) 먼저 읽기, BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 후에만, 멀티에이전트 잠금 규칙
 
 완료 후 아래 항목을 자체 검증하고, 문제가 있으면 수정해:
 - CLAUDE.md에 프로젝트 구조가 정확히 반영되었는가
-- PLAN.md의 TODO 항목들이 실제로 의미 있는 개선사항인가
-- .gitignore에 4개 패턴(CLAUDE.md, PLAN.md, PROGRESS.md, .claude/)이 추가되었는가
+- PLAN.md의 TODO 항목들이 실제로 의미 있는 개선사항이며 모두 즉시 진행 가능한가 (의존성 차단 항목은 BACKLOG로 이동되었는가)
+- BACKLOG.md의 모든 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section이 빠짐없이 기재되었는가
+- .gitignore에 5개 패턴(CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/)이 추가되었는가
 ````
 
 <details>
@@ -281,6 +295,17 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - [x] 원본 데이터 수집 파이프라인 구현 (src/collect/)
 - [ ] 데이터 증강 모듈 구현 — SMOTE, 노이즈 주입 (src/augment/)
 - [ ] 최종 데이터셋 50K 샘플 달성
+
+> 의존성 대기 작업: BACKLOG.md 참조
+```
+
+**BACKLOG.md — 항목 (발췌)**
+```
+### [BL-01] BMW 실차 데이터 정식 액세스
+- Blocker: BMW IT 보안팀 API 키 발급 승인 대기
+- Unblock trigger: 액세스 키 발급 + VPN 설정 가이드 수령
+- Owner: @morris
+- Linked PLAN section: P0
 ```
 
 **PROGRESS.md — 헤더 (발췌)**
@@ -291,7 +316,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | — | 현재 활성 작업 없음 | — | — |
 ```
 
-> 전체 예시: [`examples/bmw-ml-dataset/CLAUDE.md`](examples/bmw-ml-dataset/CLAUDE.md), [`PLAN.md`](examples/bmw-ml-dataset/PLAN.md), [`PROGRESS.md`](examples/bmw-ml-dataset/PROGRESS.md)
+> 전체 예시: [`examples/bmw-ml-dataset/CLAUDE.md`](examples/bmw-ml-dataset/CLAUDE.md), [`PLAN.md`](examples/bmw-ml-dataset/PLAN.md), [`PROGRESS.md`](examples/bmw-ml-dataset/PROGRESS.md), [`BACKLOG.md`](examples/bmw-ml-dataset/BACKLOG.md)
 
 </details>
 
@@ -500,7 +525,7 @@ PLAN.md 읽기 → P0 미완료 작업 선택 → 실행 → pytest 검증 → �
 claude                    # Claude Code 실행 — 자동으로 CLAUDE.md 읽음
 ```
 
-AI가 자동으로 PLAN.md, PROGRESS.md를 읽고 현재 상태를 보고합니다.
+AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BACKLOG의 Unblock trigger 점검 결과)를 보고합니다.
 
 ### 자주 쓰는 명령
 
@@ -530,7 +555,7 @@ AI가 자동으로 PLAN.md, PROGRESS.md를 읽고 현재 상태를 보고합니�
 [세션 시작]
     │
     ▼
-CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md 읽기
+CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기 (BACKLOG Unblock trigger 점검)
     │
     ▼
 /status (현황 확인)
@@ -558,9 +583,10 @@ CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md 읽기
 ```
 your-project/
 ├── CLAUDE.md                          # AI 에이전트 지시사항 (진입점)
-├── PLAN.md                            # 작업 계획 TODO 체크리스트
+├── PLAN.md                            # 즉시 진행 가능한 작업 TODO 체크리스트
 ├── PROGRESS.md                        # 작업 진행 기록
-├── .gitignore                         # ← 4개 패턴 추가됨
+├── BACKLOG.md                         # 외부 의존성으로 차단된 작업 (해소 시 PLAN으로 승격)
+├── .gitignore                         # ← 5개 패턴 추가됨
 │
 └── .claude/
     ├── skills/                        # 커스텀 스킬 (메인 대화에 지식 주입)
@@ -586,8 +612,9 @@ your-project/
 | 파일 | 역할 | 수정 주체 |
 |------|------|----------|
 | `CLAUDE.md` | AI 세션 시작 시 자동 로드되는 지시사항 | 사용자 + AI |
-| `PLAN.md` | 미완료 작업 목록 (TODO) | AI가 자동 갱신 |
+| `PLAN.md` | **즉시 진행 가능한** 미완료 작업 목록 (TODO) | AI가 자동 갱신 |
 | `PROGRESS.md` | 완료된 작업 기록 | AI가 세션별 기록 |
+| `BACKLOG.md` | 외부 의존성 차단 작업 ([BL-NN] + Blocker/Unblock trigger/Owner/Linked PLAN) | AI 제안 + 사용자 승인 후 PLAN 승격 |
 | `.claude/skills/*/SKILL.md` | 반복 작업 정형화 (스킬) | 사용자 승인 후 AI 생성 |
 | `.claude/agents/*.md` | 자율 실행 에이전트 | 사용자 승인 후 AI 생성 |
 | `.claude/references/*.md` | 스킬/에이전트가 참조하는 공유 지식 | AI가 생성, 사용자 검토 |
@@ -648,7 +675,7 @@ find .claude/skills -name 'SKILL.md' -exec sh -c '
 **방법 A**: CLAUDE.md만 커밋 (권장)
 ```bash
 # .gitignore 수정: CLAUDE.md 줄 제거
-# PLAN.md, PROGRESS.md, .claude/는 개인별 유지
+# PLAN.md, PROGRESS.md, BACKLOG.md, .claude/는 개인별 유지
 git add CLAUDE.md && git commit -m "Add AI agent instructions"
 ```
 
@@ -718,7 +745,7 @@ P2: 코드 리팩토링
 
 ### 셋업 전 백업
 
-- 기존에 CLAUDE.md, PLAN.md, PROGRESS.md가 있는 프로젝트에서 실행하면 **기존 파일이 덮어씌워질 수 있습니다**. 반드시 실행 전 git commit하거나 백업하세요.
+- 기존에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md가 있는 프로젝트에서 실행하면 **기존 파일이 덮어씌워질 수 있습니다**. 반드시 실행 전 git commit하거나 백업하세요.
 - 스킬 대량 생성(Phase 5) 전에도 현재 상태를 커밋해두면 `git checkout`으로 원복할 수 있습니다.
 
 ### AI 생성물 검토 필수
@@ -735,8 +762,9 @@ P2: 코드 리팩토링
 
 ### .gitignore 전략
 
-- 기본 설정은 CLAUDE.md, PLAN.md, PROGRESS.md, .claude/ 모두 `.gitignore`에 추가합니다. 이렇게 하면 **팀원과 AI 설정을 공유할 수 없습니다**.
-- 팀 공유가 필요하면 CLAUDE.md만 `.gitignore`에서 제거하여 커밋하고, PLAN.md/PROGRESS.md는 개인별로 유지하는 것을 권장합니다.
+- 기본 설정은 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 모두 `.gitignore`에 추가합니다. 이렇게 하면 **팀원과 AI 설정을 공유할 수 없습니다**.
+- 팀 공유가 필요하면 CLAUDE.md만 `.gitignore`에서 제거하여 커밋하고, PLAN.md/PROGRESS.md/BACKLOG.md는 개인별로 유지하는 것을 권장합니다.
+- BACKLOG.md를 팀과 공유하면 외부 의존성 차단 현황을 함께 추적할 수 있어 유용합니다. 팀 단위 운영을 원하면 BACKLOG.md만 별도로 커밋하는 전략도 가능합니다.
 - `.claude/skills/`와 `.claude/agents/`를 팀과 공유하려면 별도 브랜치로 관리하거나, `.gitignore`에서 `.claude/` 패턴을 제거하세요.
 
 ### 프로젝트 구조 변경 시
@@ -759,7 +787,7 @@ P2: 코드 리팩토링
 
 ### 세션 간 상태 관리
 
-- **PLAN.md와 PROGRESS.md가 유일한 지속 상태**입니다. 이 파일이 손상/삭제되면 작업 이력을 복구할 수 없습니다. 중요한 마일스톤 후에는 수동 백업을 권장합니다.
+- **PLAN.md, PROGRESS.md, BACKLOG.md가 유일한 지속 상태**입니다. 이 파일이 손상/삭제되면 작업 이력과 차단 작업 목록을 복구할 수 없습니다. 중요한 마일스톤 후에는 수동 백업을 권장합니다.
 - 멀티 에이전트(여러 Claude Code 세션 병렬) 사용 시, PLAN.md의 `[~]` 잠금 규칙을 지키지 않으면 **같은 파일을 동시에 수정하는 충돌**이 발생할 수 있습니다.
 
 ### PROMPT 파일 관리

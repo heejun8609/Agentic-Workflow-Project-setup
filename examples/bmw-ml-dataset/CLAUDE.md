@@ -63,10 +63,12 @@ mypy src/
 3. 코드 변경 후 반드시 `pytest tests/ -v`를 실행하여 전체 PASS 확인할 것
 4. 명시적 요청 없이 git commit/push하지 말 것
 5. 서브 에이전트(Task tool) 병렬 처리 시 동시 최대 3개로 제한할 것
-6. 세션 시작 시 PLAN.md와 PROGRESS.md를 먼저 읽고 현재 상태를 보고할 것
-7. 작업 시작 시 PLAN.md에서 해당 항목을 `[~]`로 변경하고 담당자를 기록할 것
-8. 작업 완료 시 `[~]`→`[x]`, PROGRESS.md에 세션 기록을 추가할 것
-9. 다른 에이전트가 `[~]` 상태인 작업은 가져가지 말 것
+6. 세션 시작 시 PLAN.md, PROGRESS.md, BACKLOG.md를 먼저 읽고 현재 상태를 보고할 것
+7. 세션 시작 시 BACKLOG.md의 Unblock trigger를 점검하고, 해소된 항목이 있으면 사용자에게 PLAN.md 승격 여부를 물어볼 것 (자동 승격 금지)
+8. 작업 시작 시 PLAN.md에서 해당 항목을 `[~]`로 변경하고 담당자를 기록할 것
+9. 작업 진행 중 외부 의존성(BMW 보안팀 승인, DVC remote, 인프라팀 자원 등)으로 막히면 `[!]` 표시 후 BACKLOG.md로 이동하고, Blocker / Unblock trigger / Owner / Linked PLAN section을 명시할 것
+10. 작업 완료 시 `[~]`→`[x]`, PROGRESS.md에 세션 기록을 추가할 것 (BACKLOG 이동/승격 사실 포함)
+11. 다른 에이전트가 `[~]` 상태인 작업은 가져가지 말 것
 
 ## Custom Skills & Agents
 
