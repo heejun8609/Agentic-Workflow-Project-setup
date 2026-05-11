@@ -50,14 +50,23 @@
 ### PLAN.md
 - 프로젝트를 분석하여 **지금 즉시 진행 가능한** 작업만 TODO 체크리스트로 작성
 - 우선순위(P0/P1/P2)와 의존 관계를 명시
-- 상태 표기: [ ] 대기, [~] 진행중(담당자 표기), [x] 완료, [!] 블로커
+- 상태 표기: [ ] 대기, [~] 진행중(담당자 표기), [!] 블로커 — **완료 항목은 PLAN.md에 남기지 않고 즉시 제거**
+- 완료 이력은 PROGRESS.md가 단일 출처(Single Source of Truth)이며, PLAN.md는 항상 미완료 작업만 보여줌
 - 여러 에이전트가 동시에 작업할 때 충돌을 방지하기 위한 잠금 규칙 포함
-- 상단에 BACKLOG.md 링크 명시 (의존성 해소 시 승격되어 들어옴)
+- 상단에 BACKLOG.md 링크 + 완료 이력 안내(PROGRESS.md 참조) 명시
 
 ### PROGRESS.md
 - "진행 중인 작업 (Active)" 테이블: 작업 ID, 내용, 담당 에이전트, 시작 시간
-- "최근 세션 요약" 섹션: 날짜, 수행 작업, 변경 파일, 다음 권장 작업
+- "이번 달 세션 요약" 섹션: 날짜, 수행 작업, 변경 파일, 다음 권장 작업 — **당월 entries만 유지**
+- 상단에 archive 안내: 이전 월 entries는 `.claude/progress/YYYY-MM.md`로 이관됨
 - 세션 종료 시 Active 테이블을 정리하고 세션 요약을 작성하는 절차
+- 작업 완료 시 PLAN.md에서 해당 항목을 삭제하고 본 파일에 세션 기록 항목으로 추가
+
+### .claude/progress/ (월별 archive)
+- 전월 이전 PROGRESS.md entries를 월 단위 파일로 분할 보관 — `YYYY-MM.md` 형식 (예: `2026-04.md`)
+- 각 archive 파일 헤더: `# PROGRESS Archive YYYY-MM` + 해당 월의 세션 목록
+- 세션 시작 시 PROGRESS.md를 점검하여 당월 이외 entries 발견 시 archive 후보로 보고 (자동 이동 금지 — 사용자 승인 후 이동)
+- 수동 실행 스킬: `/archive-progress` (Phase 5 단계에서 생성)
 
 ### BACKLOG.md
 - 외부 의존성, 승인 대기, 외부 자원 부족 등으로 **즉시 진행 불가능한** 작업을 분리 보관
@@ -72,8 +81,9 @@
 ### CLAUDE.md에 추가할 규칙:
 - 세션 시작 시 PLAN.md, PROGRESS.md, BACKLOG.md를 먼저 읽고 현재 상태를 보고할 것
 - 세션 시작 시 BACKLOG.md의 Unblock trigger를 점검하고, 해소된 항목이 있으면 사용자에게 PLAN.md 승격 여부를 물어볼 것
+- 세션 시작 시 PROGRESS.md의 세션 날짜를 점검하여 당월 이외 entries가 있으면 archive 후보로 보고할 것 (자동 이동 금지 — 사용자 승인 후 `.claude/progress/YYYY-MM.md`로 이동)
 - 작업 시작 시 PLAN.md에서 해당 항목을 [~]로 변경하고 담당자를 기록할 것
-- 작업 완료 시 [~]→[x], PROGRESS.md에 세션 기록을 추가할 것
+- 작업 완료 시 **PROGRESS.md에 세션 기록을 추가하고, PLAN.md의 해당 항목 줄을 즉시 삭제할 것** — [x]로 남기지 말 것 (완료 이력 단일 출처는 PROGRESS.md)
 - PLAN.md 작업 진행 중 외부 의존성으로 막히면 [!] 표시 후 BACKLOG.md로 이동하고, 이동 사실을 PROGRESS.md에 기록할 것
 - BACKLOG.md 항목을 임의로 PLAN.md로 옮기지 말 것 — Unblock trigger 충족 증거가 필요함
 - 다른 에이전트가 [~] 상태인 작업은 가져가지 말 것
@@ -82,7 +92,9 @@
 
 ### 핵심 원칙
 - **생성 결과물을 직접 수정하지 않는다** → 결과물을 만드는 소스/스크립트를 수정하고 재생성
-- **PLAN.md = 지금 할 수 있는 일, BACKLOG.md = 의존성이 풀리면 할 일, PROGRESS.md = 무엇을 했는가**
+- **PLAN.md = 지금 할 수 있는 일, BACKLOG.md = 의존성이 풀리면 할 일, PROGRESS.md = 무엇을 했는가 (당월), `.claude/progress/` = 과거 월 archive**
+- PLAN.md는 **미완료 작업만** 보여줌 — 완료 시 즉시 PROGRESS.md로 이관 후 PLAN.md에서 제거
+- PROGRESS.md는 **당월 entries만** 유지 — 월이 바뀌면 `.claude/progress/YYYY-MM.md`로 archive
 - BACKLOG.md는 의존성이 해소되었을 때만 PLAN.md로 승격 — 차단 사유와 해소 조건을 항상 명시
 - 병렬 작업을 위한 서브 에이전트(Task tool) 활용, **동시 최대 3개**로 컨텍스트 폭발 방지
 
@@ -406,7 +418,7 @@ description은 Claude가 자동 위임 여부를 결정하는 핵심이다.
 ## Phase 7: 검증 및 유지보수 루프
 
 ```
-스킬/에이전트 시스템의 자기 유지보수를 위한 2개의 메타 스킬을 생성해줘:
+스킬/에이전트 시스템의 자기 유지보수를 위한 3개의 메타 스킬을 생성해줘:
 
 ### 1. verify-implementation (통합 검증 오케스트레이터)
 - 프로젝트에 등록된 모든 `verify-*` 스킬을 순차 실행
@@ -425,10 +437,22 @@ description은 Claude가 자동 위임 여부를 결정하는 핵심이다.
 - **BACKLOG 승격 후보 점검**: 변경된 파일이 BACKLOG.md 항목의 Unblock trigger를 충족하는지 매핑하고,
   충족된 항목이 있으면 PLAN.md 승격 후보로 사용자에게 보고 (자동 이동은 금지)
 
+### 3. archive-progress (PROGRESS.md 월별 분할 보관)
+- PROGRESS.md를 스캔하여 세션 entries의 날짜(`### YYYY-MM-DD` 헤더)를 추출
+- 당월(현재 YYYY-MM)이 아닌 entries를 월별로 그룹화
+- 각 월(YYYY-MM)에 대해 `.claude/progress/YYYY-MM.md` 파일 생성 또는 append:
+  - 파일 헤더: `# PROGRESS Archive YYYY-MM`
+  - 해당 월의 세션 entries를 그대로 이동 (날짜 역순 유지)
+- 이동된 entries는 PROGRESS.md에서 제거 — "이번 달 세션 요약" 섹션은 당월만 유지
+- 자동 실행 금지 — 항상 이동 대상 목록을 사용자에게 보여주고 승인 후 실행
+- 옵션 `--dry-run`: 이동 대상만 보고하고 실제 이동은 하지 않음
+- 옵션 `--month YYYY-MM`: 특정 월만 archive (테스트/수동 보정용)
+
 ### 유지보수 트리거
 - 새 기능 구현 후
 - PR 생성 전
 - 주기적 정기 점검
+- 세션 시작 시 PROGRESS.md에서 당월 이외 entries가 발견되면 `/archive-progress` 사용 제안
 ```
 
 ---
@@ -441,15 +465,16 @@ AI가 반복적으로 작업을 수행할 수 있는 자율 워크플로우 스�
 ### auto-work (자율 작업 루프)
 1. **BACKLOG 점검**: BACKLOG.md의 Unblock trigger를 점검하고, 새로 해소된 항목이 있으면
    사용자에게 PLAN.md 승격 여부를 묻고 응답 후에만 이동 (응답 없으면 BACKLOG에 잔류)
-2. PLAN.md에서 미완료 작업 중 우선순위가 가장 높은 것을 선택
-3. 해당 작업에 적합한 스킬/에이전트가 있으면 호출, 없으면 직접 수행
-4. 작업 진행 중 외부 의존성으로 막히면 [!] 표시 후 BACKLOG.md로 이동 (Blocker/Unblock trigger 명시)
-5. 작업 완료 후 관련 테스트/검증을 실행
-6. PLAN.md 업데이트 ([~]→[x]) 및 PROGRESS.md에 기록 (BACKLOG 이동/승격 사실 포함)
-7. 다음 작업이 있으면 1로 돌아감 (--max-tasks N으로 반복 횟수 제한)
+2. **PROGRESS archive 점검**: PROGRESS.md의 세션 날짜를 점검, 당월 이외 entries가 있으면 archive 후보로 보고 (자동 이동 금지)
+3. PLAN.md에서 미완료 작업 중 우선순위가 가장 높은 것을 선택
+4. 해당 작업에 적합한 스킬/에이전트가 있으면 호출, 없으면 직접 수행
+5. 작업 진행 중 외부 의존성으로 막히면 [!] 표시 후 BACKLOG.md로 이동 (Blocker/Unblock trigger 명시)
+6. 작업 완료 후 관련 테스트/검증을 실행
+7. **PROGRESS.md에 세션 기록 추가 후 PLAN.md에서 해당 항목 줄을 즉시 삭제** (BACKLOG 이동/승격 사실 포함, [x] 표시 금지)
+8. 다음 작업이 있으면 1로 돌아감 (--max-tasks N으로 반복 횟수 제한)
 
 ### 실행 플로우
-BACKLOG 점검 → PLAN.md 읽기 → 작업 선택 → 실행 → 검증 → 기록 → (반복)
+BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → 실행 → 검증 → PROGRESS 기록 + PLAN 항목 삭제 → (반복)
 
 ### 안전장치
 - `--max-tasks N`: 최대 N개 작업 후 중지 (기본 3)

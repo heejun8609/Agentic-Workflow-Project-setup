@@ -65,10 +65,11 @@ mypy src/
 5. 서브 에이전트(Task tool) 병렬 처리 시 동시 최대 3개로 제한할 것
 6. 세션 시작 시 PLAN.md, PROGRESS.md, BACKLOG.md를 먼저 읽고 현재 상태를 보고할 것
 7. 세션 시작 시 BACKLOG.md의 Unblock trigger를 점검하고, 해소된 항목이 있으면 사용자에게 PLAN.md 승격 여부를 물어볼 것 (자동 승격 금지)
-8. 작업 시작 시 PLAN.md에서 해당 항목을 `[~]`로 변경하고 담당자를 기록할 것
-9. 작업 진행 중 외부 의존성(BMW 보안팀 승인, DVC remote, 인프라팀 자원 등)으로 막히면 `[!]` 표시 후 BACKLOG.md로 이동하고, Blocker / Unblock trigger / Owner / Linked PLAN section을 명시할 것
-10. 작업 완료 시 `[~]`→`[x]`, PROGRESS.md에 세션 기록을 추가할 것 (BACKLOG 이동/승격 사실 포함)
-11. 다른 에이전트가 `[~]` 상태인 작업은 가져가지 말 것
+8. 세션 시작 시 PROGRESS.md의 세션 날짜를 점검하여 당월 이외 entries가 있으면 `/archive-progress` 사용을 사용자에게 제안할 것 (자동 이동 금지 — 사용자 승인 후 `.claude/progress/YYYY-MM.md`로 이동)
+9. 작업 시작 시 PLAN.md에서 해당 항목을 `[~]`로 변경하고 담당자를 기록할 것
+10. 작업 진행 중 외부 의존성(BMW 보안팀 승인, DVC remote, 인프라팀 자원 등)으로 막히면 `[!]` 표시 후 BACKLOG.md로 이동하고, Blocker / Unblock trigger / Owner / Linked PLAN section을 명시할 것
+11. 작업 완료 시 **PROGRESS.md에 세션 기록을 추가하고 PLAN.md에서 해당 줄을 즉시 삭제할 것** (`[x]` 표시 금지 — 완료 이력은 PROGRESS.md가 단일 출처. BACKLOG 이동/승격 사실은 PROGRESS.md에 포함)
+12. 다른 에이전트가 `[~]` 상태인 작업은 가져가지 말 것
 
 ## Custom Skills & Agents
 
@@ -82,6 +83,7 @@ mypy src/
 | `/auto-work` | PLAN.md 기반 자율 작업 루프 | 반복 작업 자동화 시 |
 | `/verify-implementation` | 전체 검증 스킬 통합 실행 | 기능 구현 완료 후 |
 | `/manage-skills` | 스킬 유지보수 및 갱신 | 코드 구조 변경 후 |
+| `/archive-progress` | PROGRESS.md 당월 이외 entries를 `.claude/progress/YYYY-MM.md`로 이관 | PROGRESS.md가 비대해질 때, 월이 바뀐 후 |
 
 ### Agents (`.claude/agents/`)
 

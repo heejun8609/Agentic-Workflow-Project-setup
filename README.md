@@ -28,7 +28,8 @@
 `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`는 **어떤 프로젝트에든** Claude Code AI 에이전트 환경을 구축하는 범용 프롬프트 모음입니다. 이 프롬프트를 입력하면 AI가 자동으로:
 
 - 프로젝트를 분석하여 **CLAUDE.md** (AI 지시사항) 생성
-- **PLAN.md** / **PROGRESS.md** / **BACKLOG.md**로 작업 관리 체계 구축 (의존성 차단 작업은 BACKLOG로 분리)
+- **PLAN.md** / **PROGRESS.md** / **BACKLOG.md**로 작업 관리 체계 구축 (의존성 차단 작업은 BACKLOG로 분리, 완료 항목은 PROGRESS로 자동 이관)
+- **PROGRESS.md 월별 archive** (`.claude/progress/YYYY-MM.md`)로 진행 기록이 비대해지지 않게 분할 보관
 - 프로젝트에 맞는 **커스텀 스킬/에이전트** 설계 및 생성
 - **자율 워크플로우**로 AI가 반복 작업을 자동 수행
 
@@ -48,7 +49,8 @@
 |------|------|
 | **범용성** | 웹, 백엔드, 모바일, 데이터, 인프라 등 어떤 프로젝트에든 동일한 프롬프트로 적용 가능 |
 | **복사-붙여넣기 셋업** | 프롬프트 2~5개를 순서대로 입력하는 것만으로 AI 에이전트 환경이 완성됨 |
-| **세션 간 연속성** | PLAN.md / PROGRESS.md / BACKLOG.md를 통해 AI가 이전 세션의 맥락과 차단 작업을 이어받음 |
+| **세션 간 연속성** | PLAN.md / PROGRESS.md / BACKLOG.md를 통해 AI가 이전 세션의 맥락과 차단 작업을 이어받음. 완료 항목은 PROGRESS로 자동 이관되어 PLAN은 항상 TODO만 유지 |
+| **진행 기록 분할 보관** | PROGRESS.md는 당월 entries만 유지하고, 이전 월은 `.claude/progress/YYYY-MM.md`로 archive — 파일이 비대해지지 않음 |
 | **스킬/에이전트 분리** | 정형 작업(스킬)과 자율 작업(에이전트)을 명확히 분리하여 예측 가능한 AI 활용 |
 | **품질 기준 내장** | 스킬 생성 시 필수 섹션, PASS/FAIL 기준, 예외사항 등 품질 체크리스트가 강제됨 |
 | **자기 유지보수** | manage-skills / verify-implementation 메타 스킬이 코드 변경에 따라 스킬을 자동 갱신 |
@@ -143,12 +145,15 @@ claude
 - Custom Skills & Agents 섹션 (빈 테이블로)
 
 ### 2. PLAN.md + PROGRESS.md + BACKLOG.md 생성
-- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[x]/[!]). 상단에 BACKLOG.md 링크
-- PROGRESS.md: Active 테이블 + 세션 요약 섹션
+- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**
+- PROGRESS.md: Active 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.claude/progress/YYYY-MM.md`)
 - BACKLOG.md: 외부 의존성 차단 작업 ([BL-NN] ID, Blocker / Unblock trigger / Owner / Linked PLAN section 메타 필수)
-- CLAUDE.md에 추가 규칙: 세션 시작 시 세 파일 모두 읽기, BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 필요
+- CLAUDE.md에 추가 규칙:
+  - 세션 시작 시 세 파일 모두 읽기 + PROGRESS.md의 당월 이외 entries archive 후보 보고
+  - BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 필요
+  - 작업 완료 시 PROGRESS.md 기록 후 PLAN.md에서 해당 줄 즉시 삭제 ([x]로 남기지 않음)
 
-### 3. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가
+### 3. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가 (.claude/progress/도 자동 포함)
 
 ### 4. 스킬/에이전트 추천
 프로젝트에 필요한 Skills, Agents를 카테고리별로 추천해줘:
@@ -173,13 +178,12 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 **PLAN.md — P0 항목 (발췌)**
 ```
 ## P0 — Critical (이번 스프린트)
-- [x] 원본 데이터 수집 파이프라인 구현 (src/collect/)
-- [x] 전처리 모듈 구현 — 결측치 처리, 정규화 (src/preprocess/)
 - [ ] 데이터 증강 모듈 구현 — SMOTE, 노이즈 주입 (src/augment/)
 - [ ] 검증 모듈 구현 — 스키마 검증, 분포 검증 (src/validate/)
 - [ ] 최종 데이터셋 50K 샘플 달성
 
 > 의존성 대기 작업은 BACKLOG.md 참조
+> 완료 이력은 PROGRESS.md(당월) 및 .claude/progress/YYYY-MM.md(과거) 참조
 ```
 
 **BACKLOG.md — 의존성 차단 작업 (발췌)**
@@ -201,6 +205,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | 프로젝트관리 | `auto-work` | PLAN.md 기반 자율 작업 루프 |
 | 메타 | `verify-implementation` | 통합 검증 오케스트레이터 |
 | 메타 | `manage-skills` | 스킬 유지보수 |
+| 메타 | `archive-progress` | PROGRESS.md 월별 분할 보관 |
 | 에이전트 | `quality-auditor` | 데이터셋 품질 종합 감사 |
 
 > 전체 예시: [`examples/bmw-ml-dataset/`](examples/bmw-ml-dataset/)
@@ -221,8 +226,8 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 함께 생성:
 - .claude/references/project-conventions.md (프로젝트 규칙)
 - .claude/references/skill-cross-reference.md (스킬 인덱스)
-- 메타 스킬 2개: verify-implementation (통합 검증), manage-skills (스킬 유지보수)
-- auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N)
+- 메타 스킬 3개: verify-implementation (통합 검증), manage-skills (스킬 유지보수), archive-progress (PROGRESS.md 월별 archive)
+- auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 완료 시 PROGRESS.md 기록 + PLAN.md 항목 삭제까지 자동 처리
 
 완료 후 CLAUDE.md의 Skills 섹션에 전체 스킬 목록 테이블 추가해줘.
 ````
@@ -267,15 +272,21 @@ allowed-tools: Read, Grep, Glob, Bash
 이 프로젝트를 분석하여 AI 에이전트 작업 환경을 구축해줘:
 
 1. CLAUDE.md 생성 — Project Overview, Folder Structure, Core Concepts, Running Commands, AI Instructions 포함
-2. PLAN.md 생성 — **지금 즉시 진행 가능한** 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[x]/[!] 상태). 상단에 BACKLOG.md 링크
-3. PROGRESS.md 생성 — Active 작업 테이블 + 세션 요약 섹션
+2. PLAN.md 생성 — **지금 즉시 진행 가능한** 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[!] 상태 — **[x]는 사용하지 않음, 완료 시 PROGRESS.md로 즉시 이관**). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내
+3. PROGRESS.md 생성 — Active 작업 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.claude/progress/YYYY-MM.md`)
 4. BACKLOG.md 생성 — 외부 의존성 차단 작업을 [BL-NN] ID로 분리. 각 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section 메타 명시
-5. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가
-6. CLAUDE.md에 세션 시작 규칙 추가: 세 파일(PLAN/PROGRESS/BACKLOG) 먼저 읽기, BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 후에만, 멀티에이전트 잠금 규칙
+5. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가 (.claude/progress/도 자동 포함)
+6. CLAUDE.md에 세션 시작 규칙 추가:
+   - 세 파일(PLAN/PROGRESS/BACKLOG) 먼저 읽기
+   - PROGRESS.md의 당월 이외 entries는 archive 후보로 보고 (자동 이동 금지)
+   - BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 후에만
+   - 작업 완료 시 PROGRESS.md 기록 후 PLAN.md에서 해당 줄 즉시 삭제 ([x] 사용 금지)
+   - 멀티에이전트 잠금 규칙
 
 완료 후 아래 항목을 자체 검증하고, 문제가 있으면 수정해:
 - CLAUDE.md에 프로젝트 구조가 정확히 반영되었는가
-- PLAN.md의 TODO 항목들이 실제로 의미 있는 개선사항이며 모두 즉시 진행 가능한가 (의존성 차단 항목은 BACKLOG로 이동되었는가)
+- PLAN.md의 TODO 항목들이 실제로 의미 있는 개선사항이며 모두 즉시 진행 가능한가 (의존성 차단 항목은 BACKLOG로 이동되었는가, 완료 항목 [x]는 PLAN.md에 남아있지 않은가)
+- PROGRESS.md에 archive 안내(.claude/progress/)가 명시되었는가
 - BACKLOG.md의 모든 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section이 빠짐없이 기재되었는가
 - .gitignore에 5개 패턴(CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/)이 추가되었는가
 ````
@@ -292,11 +303,11 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 **PLAN.md — P0 항목 (발췌)**
 ```
 ## P0 — Critical (이번 스프린트)
-- [x] 원본 데이터 수집 파이프라인 구현 (src/collect/)
 - [ ] 데이터 증강 모듈 구현 — SMOTE, 노이즈 주입 (src/augment/)
 - [ ] 최종 데이터셋 50K 샘플 달성
 
 > 의존성 대기 작업: BACKLOG.md 참조
+> 완료 이력: PROGRESS.md (당월) / .claude/progress/YYYY-MM.md (과거)
 ```
 
 **BACKLOG.md — 항목 (발췌)**
@@ -411,10 +422,13 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 ### Prompt 4: 메타 스킬 (Phase 7)
 
 ````
-스킬 시스템의 자기 유지보수를 위한 메타 스킬 2개를 생성해줘:
+스킬 시스템의 자기 유지보수를 위한 메타 스킬 3개를 생성해줘:
 
 1. verify-implementation — 모든 verify-* 스킬을 순차 실행, PASS/FAIL 판정, 이슈 수정 제안, 재검증
 2. manage-skills — git 변경사항 분석 → 스킬 커버리지 매핑 → UPDATE/CREATE 제안 → 품질 기준 강제
+3. archive-progress — PROGRESS.md에서 당월 이외 entries를 추출해 `.claude/progress/YYYY-MM.md`로 이동
+   - 이동 대상은 사용자 승인 후 실행 (자동 이동 금지)
+   - 옵션: --dry-run (보고만), --month YYYY-MM (특정 월 강제)
 
 동일한 스킬 품질 기준(frontmatter, 실행 시점, 참조 테이블, 예외사항)을 적용해.
 ````
@@ -451,6 +465,8 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 ````
 auto-work 스킬을 생성해줘:
 PLAN.md에서 작업 선택 → 실행 → 검증 → 기록 → 반복
+- 작업 완료 시: PROGRESS.md에 세션 entry 추가 + PLAN.md에서 해당 줄 즉시 삭제 ([x] 사용 금지)
+- 세션 시작 시 PROGRESS.md의 당월 이외 entries archive 후보 보고
 안전장치: --max-tasks N(기본 3), 실패 시 [!] 표시, 서브에이전트 최대 3개
 
 생성 후 바로 실행해줘:
@@ -539,7 +555,7 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 ### 세션 종료 시
 
 ```
-/wrap-up                  # PROGRESS.md에 세션 기록 추가 + PLAN.md 갱신
+/wrap-up                  # PROGRESS.md에 세션 기록 추가 + PLAN.md의 완료 항목 제거
 ```
 
 ### 코드 변경 후 스킬 유지보수
@@ -549,14 +565,23 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 /verify-implementation    # 전체 검증 스킬 실행 → 이슈 수정
 ```
 
+### PROGRESS.md 비대해질 때 (또는 월이 바뀔 때)
+
+```
+/archive-progress --dry-run    # 이동 대상 미리 확인
+/archive-progress              # 당월 이외 entries를 .claude/progress/YYYY-MM.md로 이동
+```
+
+세션 시작 시 AI가 자동으로 당월 이외 entries를 발견하면 archive 후보로 보고합니다 (자동 이동은 사용자 승인 후 실행).
+
 ### 작업 흐름 다이어그램
 
 ```
 [세션 시작]
     │
     ▼
-CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기 (BACKLOG Unblock trigger 점검)
-    │
+CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기
+    │                     (BACKLOG Unblock trigger 점검 + PROGRESS 당월외 entries archive 후보 보고)
     ▼
 /status (현황 확인)
     │
@@ -567,11 +592,11 @@ CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기 (BACKLOG U
                           ├── 작업 선택 (PLAN.md)
                           ├── 실행 (스킬/에이전트 호출)
                           ├── 검증 (테스트/validate)
-                          ├── 기록 (PROGRESS.md)
+                          ├── 기록 (PROGRESS.md에 entry 추가 + PLAN.md에서 해당 줄 삭제)
                           └── 반복 (N회까지)
                                │
                                ▼
-                          /wrap-up (세션 종료)
+                          /wrap-up (세션 종료) + /archive-progress (필요 시 월별 분할)
 ```
 
 ---
@@ -583,12 +608,17 @@ CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기 (BACKLOG U
 ```
 your-project/
 ├── CLAUDE.md                          # AI 에이전트 지시사항 (진입점)
-├── PLAN.md                            # 즉시 진행 가능한 작업 TODO 체크리스트
-├── PROGRESS.md                        # 작업 진행 기록
+├── PLAN.md                            # 즉시 진행 가능한 작업 TODO ([ ]/[~]/[!] 만, 완료 시 즉시 제거)
+├── PROGRESS.md                        # 작업 진행 기록 (당월 entries만)
 ├── BACKLOG.md                         # 외부 의존성으로 차단된 작업 (해소 시 PLAN으로 승격)
 ├── .gitignore                         # ← 5개 패턴 추가됨
 │
 └── .claude/
+    ├── progress/                      # PROGRESS.md 월별 archive
+    │   ├── 2026-03.md                 # 3월 세션 기록
+    │   ├── 2026-04.md                 # 4월 세션 기록
+    │   └── {YYYY-MM.md}               # 월별로 자동 분할 보관
+    │
     ├── skills/                        # 커스텀 스킬 (메인 대화에 지식 주입)
     │   ├── status/SKILL.md            # 프로젝트 현황
     │   ├── validate/SKILL.md          # 품질 검증
@@ -597,6 +627,7 @@ your-project/
     │   ├── wrap-up/SKILL.md           # 세션 종료
     │   ├── verify-implementation/SKILL.md  # 통합 검증 (메타)
     │   ├── manage-skills/SKILL.md          # 스킬 유지보수 (메타)
+    │   ├── archive-progress/SKILL.md       # PROGRESS.md 월별 archive (메타)
     │   └── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
     │
     ├── agents/                        # 에이전트 (별도 컨텍스트에서 자율 실행)
@@ -612,8 +643,9 @@ your-project/
 | 파일 | 역할 | 수정 주체 |
 |------|------|----------|
 | `CLAUDE.md` | AI 세션 시작 시 자동 로드되는 지시사항 | 사용자 + AI |
-| `PLAN.md` | **즉시 진행 가능한** 미완료 작업 목록 (TODO) | AI가 자동 갱신 |
-| `PROGRESS.md` | 완료된 작업 기록 | AI가 세션별 기록 |
+| `PLAN.md` | **즉시 진행 가능한** 미완료 작업 목록 (TODO) — `[x]` 사용 금지, 완료 시 즉시 PROGRESS.md로 이관 | AI가 자동 갱신 |
+| `PROGRESS.md` | **당월** 완료 작업 기록 (Active 테이블 + 이번 달 세션 요약) | AI가 세션별 기록 + 자동 archive |
+| `.claude/progress/YYYY-MM.md` | 과거 월 PROGRESS archive — 월별로 자동 분할 보관 | `/archive-progress` 스킬이 생성/갱신 |
 | `BACKLOG.md` | 외부 의존성 차단 작업 ([BL-NN] + Blocker/Unblock trigger/Owner/Linked PLAN) | AI 제안 + 사용자 승인 후 PLAN 승격 |
 | `.claude/skills/*/SKILL.md` | 반복 작업 정형화 (스킬) | 사용자 승인 후 AI 생성 |
 | `.claude/agents/*.md` | 자율 실행 에이전트 | 사용자 승인 후 AI 생성 |
@@ -787,7 +819,8 @@ P2: 코드 리팩토링
 
 ### 세션 간 상태 관리
 
-- **PLAN.md, PROGRESS.md, BACKLOG.md가 유일한 지속 상태**입니다. 이 파일이 손상/삭제되면 작업 이력과 차단 작업 목록을 복구할 수 없습니다. 중요한 마일스톤 후에는 수동 백업을 권장합니다.
+- **PLAN.md, PROGRESS.md, BACKLOG.md, `.claude/progress/`가 유일한 지속 상태**입니다. 이 파일들이 손상/삭제되면 작업 이력과 차단 작업 목록을 복구할 수 없습니다. 중요한 마일스톤 후에는 수동 백업을 권장합니다.
+- PROGRESS.md 월별 archive는 `/archive-progress` 실행 시점에만 분할됩니다. 자동 이동 전 항상 사용자 승인을 거치며, `--dry-run`으로 이동 대상을 먼저 확인할 수 있습니다.
 - 멀티 에이전트(여러 Claude Code 세션 병렬) 사용 시, PLAN.md의 `[~]` 잠금 규칙을 지키지 않으면 **같은 파일을 동시에 수정하는 충돌**이 발생할 수 있습니다.
 
 ### PROMPT 파일 관리

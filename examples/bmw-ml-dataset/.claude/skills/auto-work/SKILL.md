@@ -20,11 +20,18 @@ PLAN.md에서 미완료 작업을 자동으로 선택하여 실행합니다. `$A
 | File | Purpose |
 |------|---------|
 | `PLAN.md` | 작업 목록 및 우선순위 |
-| `PROGRESS.md` | 작업 기록 |
+| `PROGRESS.md` | 작업 기록 (당월) |
+| `.claude/progress/` | 과거 월 archive (참고용) |
 | `CLAUDE.md` | AI 규칙 및 스킬 목록 |
 | `.claude/references/skill-cross-reference.md` | 작업-스킬 매핑 |
 
 ## 워크플로우
+
+### Step 0: PROGRESS archive 점검
+
+PROGRESS.md의 세션 entries 중 당월(현재 YYYY-MM)이 아닌 항목이 있으면 archive 후보로 보고합니다.
+- 발견 시: 사용자에게 `/archive-progress` 실행을 제안 (자동 이동 금지)
+- 없으면: 다음 단계로 진행
 
 ### Step 1: 작업 선택
 
@@ -46,10 +53,12 @@ PLAN.md에서 `[ ]` 상태이고 우선순위가 가장 높은 작업을 선택�
 pytest tests/ -v --tb=short
 ```
 
-### Step 4: 기록
+### Step 4: 기록 및 PLAN.md 정리
 
-- 성공 시: PLAN.md에서 `[~]`→`[x]`, PROGRESS.md에 세션 기록 추가
-- 실패 시: PLAN.md에서 `[~]`→`[!]`, 실패 원인을 기록하고 다음 작업으로 이동
+- **성공 시**:
+  1. PROGRESS.md의 "이번 달 세션 요약"에 세션 entry 추가 (날짜, 수행 작업, 변경 파일, 테스트 결과, 다음 권장 작업)
+  2. PLAN.md에서 해당 작업 줄을 **즉시 삭제** (`[x]` 표시 금지 — 완료 이력은 PROGRESS.md가 단일 출처)
+- **실패 시**: PLAN.md에서 `[~]`→`[!]`, 실패 원인을 기록하고 다음 작업으로 이동 (PROGRESS.md에는 실패 기록 추가)
 
 ### Step 5: 반복 또는 종료
 
