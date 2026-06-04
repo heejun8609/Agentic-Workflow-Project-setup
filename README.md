@@ -206,7 +206,11 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | 메타 | `verify-implementation` | 통합 검증 오케스트레이터 |
 | 메타 | `manage-skills` | 스킬 유지보수 |
 | 메타 | `archive-progress` | PROGRESS.md 월별 분할 보관 |
+| 정리 | `cleanup-deadcode` | 미사용 import·함수·도달불가 코드 정리 (기본 포함) |
+| 정리 | `cleanup-files` | 고아 파일·빈 폴더·임시 파일 정리 (기본 포함) |
+| 리팩토링 | `refactor-safe` | 동작 보존 소규모 리팩토링 (기본 포함) |
 | 에이전트 | `quality-auditor` | 데이터셋 품질 종합 감사 |
+| 에이전트 | `cleanup-auditor` | 죽은 코드·파일·기술부채 종합 감사 (기본 포함, 제안만) |
 
 > 전체 예시: [`examples/bmw-ml-dataset/`](examples/bmw-ml-dataset/)
 
@@ -226,8 +230,10 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 함께 생성:
 - .claude/references/project-conventions.md (프로젝트 규칙)
 - .claude/references/skill-cross-reference.md (스킬 인덱스)
+- .claude/references/safe-cleanup-strategy.md (정리 안전 5단계 모델 + 면제 패턴)
 - 메타 스킬 3개: verify-implementation (통합 검증), manage-skills (스킬 유지보수), archive-progress (PROGRESS.md 월별 archive)
 - auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 완료 시 PROGRESS.md 기록 + PLAN.md 항목 삭제까지 자동 처리
+- 기본 포함 정리 세트: cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트 (모두 safe-cleanup-strategy.md의 5단계 모델 준수 — 자동 삭제 금지, 사용자 승인 후 제거·검증)
 
 완료 후 CLAUDE.md의 Skills 섹션에 전체 스킬 목록 테이블 추가해줘.
 ````
@@ -255,6 +261,9 @@ allowed-tools: Read, Grep, Glob, Bash
 | `/auto-work` | PLAN.md 기반 자율 작업 루프 | 반복 작업 자동화 시 |
 | `/verify-implementation` | 전체 검증 스킬 통합 실행 | 기능 구현 완료 후 |
 | `/manage-skills` | 스킬 유지보수 및 갱신 | 코드 구조 변경 후 |
+| `/cleanup-deadcode` | 미사용 코드 안전 정리 (5단계 모델) | 기능 구현 완료 후, PR 생성 전 |
+| `/cleanup-files` | 고아 파일·빈 폴더 안전 정리 | 구조 재구성 후, PR 생성 전 |
+| `/refactor-safe` | 동작 보존 소규모 리팩토링 | 중복 추출·네이밍·함수 분리 시 |
 
 > 전체 예시: [`examples/bmw-ml-dataset/`](examples/bmw-ml-dataset/)
 
@@ -358,12 +367,16 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | 프로젝트관리 | `auto-work` | 자율 작업 루프 | 작업 선택 → 실행 → 검증 → 기록 → 반복 |
 | 메타 | `verify-implementation` | 통합 검증 | verify-* 스킬 순차 실행 → PASS/FAIL |
 | 메타 | `manage-skills` | 스킬 유지보수 | git diff → 커버리지 매핑 → UPDATE/CREATE |
+| 정리 | `cleanup-deadcode` | 미사용 코드 정리 | 탐지 → 등급분류 → 승인 → 제거+테스트 → 보고 |
+| 정리 | `cleanup-files` | 고아 파일·빈 폴더 정리 | 탐지 → 등급분류 → 승인 → 제거+빌드 → 보고 |
+| 리팩토링 | `refactor-safe` | 동작 보존 리팩토링 | 기준테스트 → 계획 → 소단위적용 → 동등검증 |
 
 **에이전트 추천**
 
 | 이름 | 설명 | 자동 위임 조건 |
 |------|------|--------------|
 | `quality-auditor` | 데이터셋 품질 종합 감사 | 데이터 품질 질문, 파이프라인 실행 후 |
+| `cleanup-auditor` | 죽은 코드·파일·기술부채 종합 감사 (제안만) | 정리/리팩토링/죽은 코드 질문, PR 생성 전 |
 
 > 전체 예시: [`examples/bmw-ml-dataset/.claude/`](examples/bmw-ml-dataset/.claude/)
 
@@ -387,6 +400,11 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 레퍼런스도 함께 생성:
 - .claude/references/project-conventions.md
 - .claude/references/skill-cross-reference.md
+- .claude/references/safe-cleanup-strategy.md (정리 안전 5단계 모델 + 신뢰도 등급 + 면제 패턴)
+
+기본 포함 정리 세트도 함께 생성 (모든 프로젝트 공통):
+- cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트
+- 모두 safe-cleanup-strategy.md의 5단계 모델 준수 (자동 삭제 금지, 승인 후 제거·검증)
 
 완료 후 CLAUDE.md에 스킬/에이전트 목록 테이블 추가.
 
@@ -628,14 +646,19 @@ your-project/
     │   ├── verify-implementation/SKILL.md  # 통합 검증 (메타)
     │   ├── manage-skills/SKILL.md          # 스킬 유지보수 (메타)
     │   ├── archive-progress/SKILL.md       # PROGRESS.md 월별 archive (메타)
+    │   ├── cleanup-deadcode/SKILL.md       # 미사용 코드 정리 (기본 포함)
+    │   ├── cleanup-files/SKILL.md          # 고아 파일·빈 폴더 정리 (기본 포함)
+    │   ├── refactor-safe/SKILL.md          # 동작 보존 리팩토링 (기본 포함)
     │   └── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
     │
     ├── agents/                        # 에이전트 (별도 컨텍스트에서 자율 실행)
+    │   ├── cleanup-auditor.md         # 죽은 코드·기술부채 감사 (기본 포함)
     │   └── {에이전트들}.md
     │
     └── references/                    # 공유 참조 문서
         ├── project-conventions.md     # 프로젝트 규칙
-        └── skill-cross-reference.md   # 스킬/에이전트 인덱스
+        ├── skill-cross-reference.md   # 스킬/에이전트 인덱스
+        └── safe-cleanup-strategy.md   # 정리 안전 5단계 모델 (기본 포함)
 ```
 
 ### 각 파일의 역할

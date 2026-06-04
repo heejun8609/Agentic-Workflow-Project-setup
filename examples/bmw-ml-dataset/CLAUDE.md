@@ -84,9 +84,13 @@ mypy src/
 | `/verify-implementation` | 전체 검증 스킬 통합 실행 | 기능 구현 완료 후 |
 | `/manage-skills` | 스킬 유지보수 및 갱신 | 코드 구조 변경 후 |
 | `/archive-progress` | PROGRESS.md 당월 이외 entries를 `.claude/progress/YYYY-MM.md`로 이관 | PROGRESS.md가 비대해질 때, 월이 바뀐 후 |
+| `/cleanup-deadcode` | 미사용 import·함수·도달불가 코드 안전 정리 (5단계 모델) | 기능 구현 완료 후, PR 생성 전 |
+| `/cleanup-files` | 고아 파일·빈 폴더·임시 파일 안전 정리 | 구조 재구성 후, PR 생성 전 |
+| `/refactor-safe` | 동작 보존 소규모 리팩토링 (테스트 가드) | 중복 추출·네이밍·함수 분리 시 |
 
 ### Agents (`.claude/agents/`)
 
 | Agent | 설명 |
 |-------|------|
 | `quality-auditor` | 데이터셋 품질 종합 감사 — 자동 위임으로 품질 이슈 탐지 |
+| `cleanup-auditor` | 죽은 코드·파일·기술부채 종합 감사 — 자동 위임으로 정리 후보 발굴 (제안만, 삭제 안 함) |
