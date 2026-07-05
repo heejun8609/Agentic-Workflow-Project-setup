@@ -35,6 +35,18 @@
 6. **Custom Skills & Agents**: (스킬/에이전트 생성 후 여기에 등록)
 ```
 
+### 선택적 강화: Graphify 지식 그래프 (대형·복잡 코드베이스 권장)
+
+프로젝트가 크거나 구조 파악이 어려우면, CLAUDE.md 작성 **전에** 코드베이스를 지식 그래프로 1회 매핑하여 분석 근거로 삼는다.
+
+    /graphify .
+
+- 산출물: 대화형 HTML 그래프 + **God 노드(가장 많이 연결된 개념)/커뮤니티 리포트** + 질의용 JSON (`graphify-out/`)
+- God 노드·커뮤니티를 CLAUDE.md의 **Folder Structure·Core Concepts** 작성 근거로 사용 (grep 반복 대신 그래프로 구조를 한 번에 파악)
+- 코드는 tree-sitter 로컬 파싱이라 API 비용 0 (문서·이미지 추출만 모델 토큰 소비)
+- 미설치 시: `uv tool install graphifyy && graphify install` (Windows PowerShell은 `graphify .`)
+- **선택 사항** — Graphify가 없어도 Phase 1은 grep/read 기반으로 정상 동작. 외부 CLI 의존이므로 필수 경로로 강제하지 않는다.
+
 ### 핵심 원칙
 - CLAUDE.md는 AI 에이전트의 **진입점** — 세션 시작 시 자동으로 읽힘
 - 프로젝트 구조가 변경되면 CLAUDE.md도 반드시 동기화
@@ -111,8 +123,10 @@ PLAN.md
 PROGRESS.md
 BACKLOG.md
 .claude/
+graphify-out/
 
 이 파일들은 AI 에이전트의 작업 환경이며, 프로젝트 코드와 분리하여 관리한다.
+(`graphify-out/`은 Graphify 지식 그래프 산출물 — 재생성 가능한 생성물이므로 커밋·정리 대상에서 제외한다.)
 작업 후 필요에 따라 업데이트하되, 절대 자동 커밋하지 않는다.
 ```
 
@@ -131,12 +145,13 @@ BACKLOG.md
 다음 카테고리별로 분류하여 제안해줘:
 1. **프로젝트 관리**: 상태 확인, 작업 계획, 세션 종료 처리
 2. **파이프라인/빌드**: 빌드, 테스트, 배포, 데이터 생성 등 핵심 워크플로우
-3. **품질 검증**: 린트, 테스트, 데이터 무결성, 보안 검사
-4. **분석 & 진단**: 코드 분석, 성능 프로파일링, 데이터 탐색
+3. **품질 검증**: 린트, 테스트, 데이터 무결성, 보안 검사, 테스트 선행(TDD) 워크플로우
+4. **분석 & 진단**: 코드 분석, 성능 프로파일링, 데이터 탐색, 버그 근본원인 진단 (grep 전에 `graphify query`/`explain`으로 구조 이해)
 5. **코드 생성**: 보일러플레이트, 템플릿, 스캐폴딩
 6. **문서 & 릴리스**: 문서 생성, 변경 이력, 버전 관리
 7. **서버 & 배포**: 원격 서버 관리, 데이터 업로드
 8. **정리 & 리팩토링**: 죽은 코드/파일 정리, 빈 폴더 제거, 동작 보존 리팩토링 (→ Phase 5의 "기본 포함 정리 세트"로 모든 프로젝트에 기본 생성)
+9. **요구사항 정렬 & 엔지니어링 워크플로우**: 모호한 작업을 실행 전 질문으로 명확화, 테스트 선행, 버그 진단 (→ Phase 5의 "기본 포함 엔지니어링 워크플로우 세트"로 모든 프로젝트에 기본 생성)
 
 ### 에이전트 (Agents) — `.claude/agents/`
 자율적으로 판단하며 수행하는 독립 작업자. 별도 컨텍스트 윈도우에서 격리 실행된다.
@@ -426,6 +441,24 @@ description은 Claude가 자동 위임 여부를 결정하는 핵심이다.
 
 ---
 
+## Part D: 기본 포함 엔지니어링 워크플로우 세트 (모든 프로젝트 공통 생성)
+
+AI 코딩의 대표적 실패 모드(요구사항 오정렬 · 피드백 루프 부재)를 막기 위해, 아래 3개 스킬을 **기본으로 생성**한다.
+(mattpocock/skills의 grilling · TDD · bug-diagnosis 패턴을 이 패키지의 한국어 품질 기준 포맷으로 재작성한 것 — 스킬 파일을 그대로 복사하지 않고 패턴만 내재화한다.)
+
+| 스킬 | 카테고리 | 역할 | PASS/FAIL 기준 |
+|------|---------|------|----------------|
+| `clarify-requirements` | 요구사항 정렬 | 모호한 작업을 실행 전 3~5개 질문으로 사용자와 정렬(grilling). 가정을 명시하고 수용 기준을 확정 | 수용 기준(무엇이 완료인가)이 사용자 승인으로 확정됨 |
+| `tdd` | 품질 검증 | 구현 전 실패하는 테스트 작성 → 최소 구현 → 리팩토링 (Red-Green-Refactor) | 테스트가 먼저 실패(Red) 후 통과(Green)함이 증거로 확인 |
+| `diagnose-bug` | 분석 & 진단 | 증상 → 재현 → 가설 → 근본원인 격리 → 최소 수정. grep 전 `graphify query`/`explain`으로 연관 구조 파악 | 재현 가능한 원인이 특정되고 수정 후 재현 케이스가 통과 |
+
+**핵심 규칙**:
+- `clarify-requirements`는 auto-work(Phase 8)의 작업 실행 **직전 게이트**로 삽입 — 수용 기준이 불명확한 항목은 정렬 없이 실행하지 않는다.
+- `tdd`·`diagnose-bug`는 기존 `verify-*`(사후 검증)와 **상보적** — 선행(test-first)·근본원인(root-cause) 관점을 담당하며, `verify-implementation` 검증 루프에 종속되지 않고 명시 호출된다.
+- 세 스킬 모두 Phase 6의 `CONTEXT.md`(도메인 용어집)를 참조하여 프로젝트 용어로 소통 — 재설명·장황함을 줄인다.
+
+---
+
 생성 후 CLAUDE.md의 "Custom Skills & Agents" 섹션에 스킬/에이전트 목록 테이블을 추가해줘.
 스킬은 `.claude/skills/` 하위, 에이전트는 `.claude/agents/` 하위에 각각 정리.
 ```
@@ -441,6 +474,7 @@ description은 Claude가 자동 위임 여부를 결정하는 핵심이다.
 1. **project-conventions.md** — 프로젝트 규칙, 코딩 컨벤션, 네이밍 규칙, 환경 설정
 2. **skill-cross-reference.md** — 전체 스킬/에이전트 인덱스 + 의존 관계 매트릭스
 3. **safe-cleanup-strategy.md** — 정리·리팩토링 안전 5단계 모델, 신뢰도 등급(🟢/🟡/🔴), 언어별 탐지 도구 매핑, 면제 패턴 (Phase 5 "기본 포함 정리 세트"의 단일 진실 원천 — 모든 `cleanup-*`·`refactor-safe`·`cleanup-auditor`가 참조)
+4. **CONTEXT.md** — 프로젝트 고유 **도메인 용어·개념·약어 사전**. 스킬/에이전트가 참조하여 일관된 용어로 소통 → 세션마다 재설명·장황함 감소 (mattpocock/skills의 `CONTEXT.md` 패턴). Phase 5 "기본 포함 엔지니어링 워크플로우 세트"가 참조하며, 새 용어가 등장하면 갱신한다.
 
 ### 선택적 레퍼런스 (프로젝트 성격에 따라)
 - **agent-definitions.md** — 에이전트 워크플로우 상세 정의
@@ -506,14 +540,16 @@ AI가 반복적으로 작업을 수행할 수 있는 자율 워크플로우 스�
    사용자에게 PLAN.md 승격 여부를 묻고 응답 후에만 이동 (응답 없으면 BACKLOG에 잔류)
 2. **PROGRESS archive 점검**: PROGRESS.md의 세션 날짜를 점검, 당월 이외 entries가 있으면 archive 후보로 보고 (자동 이동 금지)
 3. PLAN.md에서 미완료 작업 중 우선순위가 가장 높은 것을 선택
-4. 해당 작업에 적합한 스킬/에이전트가 있으면 호출, 없으면 직접 수행
-5. 작업 진행 중 외부 의존성으로 막히면 [!] 표시 후 BACKLOG.md로 이동 (Blocker/Unblock trigger 명시)
-6. 작업 완료 후 관련 테스트/검증을 실행
-7. **PROGRESS.md에 세션 기록 추가 후 PLAN.md에서 해당 항목 줄을 즉시 삭제** (BACKLOG 이동/승격 사실 포함, [x] 표시 금지)
-8. 다음 작업이 있으면 1로 돌아감 (--max-tasks N으로 반복 횟수 제한)
+4. **요구사항 게이트**: 선택한 작업의 수용 기준이 모호하면 `/clarify-requirements`로 사용자와 정렬한 뒤 진행 (명확하면 건너뜀 — 오정렬로 인한 재작업 방지)
+5. **이해 단계**: 관련 코드 구조를 grep 전에 `graphify query`/`explain`으로 파악 (Graphify 미설치 시 grep/read로 대체)
+6. 해당 작업에 적합한 스킬/에이전트가 있으면 호출, 없으면 직접 수행
+7. 작업 진행 중 외부 의존성으로 막히면 [!] 표시 후 BACKLOG.md로 이동 (Blocker/Unblock trigger 명시)
+8. 작업 완료 후 관련 테스트/검증을 실행
+9. **PROGRESS.md에 세션 기록 추가 후 PLAN.md에서 해당 항목 줄을 즉시 삭제** (BACKLOG 이동/승격 사실 포함, [x] 표시 금지)
+10. 다음 작업이 있으면 1로 돌아감 (--max-tasks N으로 반복 횟수 제한)
 
 ### 실행 플로우
-BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → 실행 → 검증 → PROGRESS 기록 + PLAN 항목 삭제 → (반복)
+BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요구사항 게이트(clarify)** → **이해(graphify query)** → 실행 → 검증 → PROGRESS 기록 + PLAN 항목 삭제 → (반복)
 
 ### 안전장치
 - `--max-tasks N`: 최대 N개 작업 후 중지 (기본 3)
@@ -533,8 +569,8 @@ Phase 1 → CLAUDE.md 생성 (프로젝트 기반)
 Phase 2 → PLAN.md + PROGRESS.md + BACKLOG.md 생성 (진행 관리 + 의존성 분리)
 Phase 3 → .gitignore 설정 (핵심 파일 보호)
 Phase 4 → 스킬/에이전트 아이디어 도출 (설계)
-Phase 5 → 스킬(.claude/skills/) + 에이전트(.claude/agents/) 생성 (구현 + 기본 포함 정리 세트)
-Phase 6 → 레퍼런스 문서 구성 (공유 지식 + safe-cleanup-strategy.md)
+Phase 5 → 스킬(.claude/skills/) + 에이전트(.claude/agents/) 생성 (구현 + 기본 포함 정리 세트 + 엔지니어링 워크플로우 세트: clarify-requirements/tdd/diagnose-bug)
+Phase 6 → 레퍼런스 문서 구성 (공유 지식 + safe-cleanup-strategy.md + CONTEXT.md 도메인 용어집)
 Phase 7 → 검증/유지보수 메타 스킬 생성 (자기 유지)
 Phase 8 → 자율 워크플로우 실행 (자동화)
 ```

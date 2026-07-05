@@ -55,6 +55,9 @@
 | **품질 기준 내장** | 스킬 생성 시 필수 섹션, PASS/FAIL 기준, 예외사항 등 품질 체크리스트가 강제됨 |
 | **자기 유지보수** | manage-skills / verify-implementation 메타 스킬이 코드 변경에 따라 스킬을 자동 갱신 |
 | **점진적 도입** | 빠른 시작(2 프롬프트)으로 최소 셋업 후, 필요에 따라 스킬을 하나씩 추가 가능 |
+| **요구사항 오정렬 방지** | 기본 포함 `clarify-requirements`(grilling) 스킬이 실행 전 수용 기준을 사용자와 정렬 — 잘못 이해한 채 작업하는 재작업을 차단 (mattpocock/skills 패턴) |
+| **대형 코드베이스 이해** | 선택적 Graphify 연동으로 코드베이스를 지식 그래프(God 노드/커뮤니티)로 1회 매핑 → grep 반복 없이 구조 파악, 토큰 절감 |
+| **피드백 루프 내장** | 기본 포함 `tdd`(테스트 선행)·`diagnose-bug`(근본원인) 스킬로 "동작하지 않는 코드"를 조기 차단 |
 
 ### 한계
 
@@ -66,6 +69,7 @@
 | **수동 유지보수 필요** | 프로젝트 구조(폴더명, 파일 위치) 변경 시 스킬의 참조 경로를 직접 갱신해야 함 |
 | **멀티 에이전트 충돌** | 병렬 세션의 파일 잠금이 규칙 기반(PLAN.md의 `[~]` 표기)이라 완벽한 동시성 제어는 아님 |
 | **자율 루프 리스크** | auto-work가 코드를 자율 수정하므로, 검토 없이 사용하면 의도하지 않은 변경이 남을 수 있음 |
+| **Graphify 외부 의존** | 지식 그래프 연동은 별도 CLI(`uv tool install graphifyy` 또는 `pipx`) 설치가 필요한 **선택 기능** — 미설치 시 grep/read 기반으로 동작하며, 코드 변경 시 그래프가 stale해질 수 있고 문서·이미지 추출은 모델 토큰을 소비함 |
 
 ### 기대효과
 
@@ -209,6 +213,9 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | 정리 | `cleanup-deadcode` | 미사용 import·함수·도달불가 코드 정리 (기본 포함) |
 | 정리 | `cleanup-files` | 고아 파일·빈 폴더·임시 파일 정리 (기본 포함) |
 | 리팩토링 | `refactor-safe` | 동작 보존 소규모 리팩토링 (기본 포함) |
+| 요구사항 | `clarify-requirements` | 실행 전 요구사항 정렬 (grilling, 기본 포함) |
+| 품질검증 | `tdd` | 테스트 선행 Red-Green-Refactor (기본 포함) |
+| 분석·진단 | `diagnose-bug` | 버그 근본원인 진단 (기본 포함) |
 | 에이전트 | `quality-auditor` | 데이터셋 품질 종합 감사 |
 | 에이전트 | `cleanup-auditor` | 죽은 코드·파일·기술부채 종합 감사 (기본 포함, 제안만) |
 
@@ -231,9 +238,11 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - .claude/references/project-conventions.md (프로젝트 규칙)
 - .claude/references/skill-cross-reference.md (스킬 인덱스)
 - .claude/references/safe-cleanup-strategy.md (정리 안전 5단계 모델 + 면제 패턴)
+- .claude/references/CONTEXT.md (도메인 용어·개념 사전 — 스킬/에이전트가 참조하여 일관된 용어로 소통)
 - 메타 스킬 3개: verify-implementation (통합 검증), manage-skills (스킬 유지보수), archive-progress (PROGRESS.md 월별 archive)
-- auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 완료 시 PROGRESS.md 기록 + PLAN.md 항목 삭제까지 자동 처리
+- auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 작업 실행 전 clarify-requirements 게이트 + graphify query 이해 단계 포함, 완료 시 PROGRESS.md 기록 + PLAN.md 항목 삭제까지 자동 처리
 - 기본 포함 정리 세트: cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트 (모두 safe-cleanup-strategy.md의 5단계 모델 준수 — 자동 삭제 금지, 사용자 승인 후 제거·검증)
+- 기본 포함 엔지니어링 워크플로우 세트: clarify-requirements (실행 전 요구사항 정렬), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
 
 완료 후 CLAUDE.md의 Skills 섹션에 전체 스킬 목록 테이블 추가해줘.
 ````
@@ -370,6 +379,9 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | 정리 | `cleanup-deadcode` | 미사용 코드 정리 | 탐지 → 등급분류 → 승인 → 제거+테스트 → 보고 |
 | 정리 | `cleanup-files` | 고아 파일·빈 폴더 정리 | 탐지 → 등급분류 → 승인 → 제거+빌드 → 보고 |
 | 리팩토링 | `refactor-safe` | 동작 보존 리팩토링 | 기준테스트 → 계획 → 소단위적용 → 동등검증 |
+| 요구사항 | `clarify-requirements` | 실행 전 요구사항 정렬 | 모호점 식별 → 질문 → 수용 기준 확정 |
+| 품질검증 | `tdd` | 테스트 선행 | 실패 테스트(Red) → 최소 구현(Green) → 리팩토링 |
+| 분석·진단 | `diagnose-bug` | 버그 근본원인 진단 | 재현 → 가설 → graphify로 구조 파악 → 격리 → 최소 수정 |
 
 **에이전트 추천**
 
@@ -401,10 +413,15 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - .claude/references/project-conventions.md
 - .claude/references/skill-cross-reference.md
 - .claude/references/safe-cleanup-strategy.md (정리 안전 5단계 모델 + 신뢰도 등급 + 면제 패턴)
+- .claude/references/CONTEXT.md (도메인 용어·개념 사전)
 
 기본 포함 정리 세트도 함께 생성 (모든 프로젝트 공통):
 - cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트
 - 모두 safe-cleanup-strategy.md의 5단계 모델 준수 (자동 삭제 금지, 승인 후 제거·검증)
+
+기본 포함 엔지니어링 워크플로우 세트도 함께 생성 (모든 프로젝트 공통):
+- clarify-requirements (실행 전 요구사항 정렬/grilling), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
+- 세 스킬 모두 CONTEXT.md를 참조하여 프로젝트 용어로 소통
 
 완료 후 CLAUDE.md에 스킬/에이전트 목록 테이블 추가.
 
@@ -629,7 +646,8 @@ your-project/
 ├── PLAN.md                            # 즉시 진행 가능한 작업 TODO ([ ]/[~]/[!] 만, 완료 시 즉시 제거)
 ├── PROGRESS.md                        # 작업 진행 기록 (당월 entries만)
 ├── BACKLOG.md                         # 외부 의존성으로 차단된 작업 (해소 시 PLAN으로 승격)
-├── .gitignore                         # ← 5개 패턴 추가됨
+├── .gitignore                         # ← 핵심 파일 패턴 + graphify-out/ 추가됨
+├── graphify-out/                      # (선택) Graphify 지식 그래프 산출물 — 재생성 가능, 커밋 제외
 │
 └── .claude/
     ├── progress/                      # PROGRESS.md 월별 archive
@@ -649,6 +667,9 @@ your-project/
     │   ├── cleanup-deadcode/SKILL.md       # 미사용 코드 정리 (기본 포함)
     │   ├── cleanup-files/SKILL.md          # 고아 파일·빈 폴더 정리 (기본 포함)
     │   ├── refactor-safe/SKILL.md          # 동작 보존 리팩토링 (기본 포함)
+    │   ├── clarify-requirements/SKILL.md   # 실행 전 요구사항 정렬 (grilling, 기본 포함)
+    │   ├── tdd/SKILL.md                    # 테스트 선행 Red-Green-Refactor (기본 포함)
+    │   ├── diagnose-bug/SKILL.md           # 버그 근본원인 진단 (기본 포함)
     │   └── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
     │
     ├── agents/                        # 에이전트 (별도 컨텍스트에서 자율 실행)
@@ -658,7 +679,8 @@ your-project/
     └── references/                    # 공유 참조 문서
         ├── project-conventions.md     # 프로젝트 규칙
         ├── skill-cross-reference.md   # 스킬/에이전트 인덱스
-        └── safe-cleanup-strategy.md   # 정리 안전 5단계 모델 (기본 포함)
+        ├── safe-cleanup-strategy.md   # 정리 안전 5단계 모델 (기본 포함)
+        └── CONTEXT.md                 # 도메인 용어·개념 사전 (기본 포함)
 ```
 
 ### 각 파일의 역할

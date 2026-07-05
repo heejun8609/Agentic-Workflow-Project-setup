@@ -35,6 +35,8 @@ bmw-ml-dataset/
 | **증강 비율** | 원본 대비 증강 데이터 비율 (기본 3x) |
 | **커버리지** | 전체 슬롯 중 유효 데이터가 있는 슬롯 비율 |
 
+> 전체 도메인 용어·약어·파이프라인 흐름은 `.claude/references/CONTEXT.md`(도메인 용어집)를 단일 출처로 참조한다.
+
 ## Running Commands
 
 ```bash
@@ -87,6 +89,9 @@ mypy src/
 | `/cleanup-deadcode` | 미사용 import·함수·도달불가 코드 안전 정리 (5단계 모델) | 기능 구현 완료 후, PR 생성 전 |
 | `/cleanup-files` | 고아 파일·빈 폴더·임시 파일 안전 정리 | 구조 재구성 후, PR 생성 전 |
 | `/refactor-safe` | 동작 보존 소규모 리팩토링 (테스트 가드) | 중복 추출·네이밍·함수 분리 시 |
+| `/clarify-requirements` | 실행 전 요구사항 정렬 (grilling, 수용 기준 확정) | 작업이 모호할 때, auto-work 실행 직전 |
+| `/tdd` | 테스트 선행 Red-Green-Refactor | 새 로직 구현 시, 회귀 테스트 심을 때 |
+| `/diagnose-bug` | 버그 근본원인 진단 (grep 전 graphify) | 테스트 실패·파이프라인 오류 시 |
 
 ### Agents (`.claude/agents/`)
 

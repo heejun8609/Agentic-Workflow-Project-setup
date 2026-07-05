@@ -13,6 +13,9 @@
 | `cleanup-deadcode` | 정리 | 미사용 import·함수·도달불가 코드 정리 | `src/`, `safe-cleanup-strategy.md` |
 | `cleanup-files` | 정리 | 고아 파일·빈 폴더·임시 파일 정리 | `src/`, `safe-cleanup-strategy.md` |
 | `refactor-safe` | 리팩토링 | 동작 보존 소규모 리팩토링 | `src/`, `tests/`, `project-conventions.md` |
+| `clarify-requirements` | 요구사항 정렬 | 실행 전 요구사항 정렬 (grilling) | `PLAN.md`, `CONTEXT.md` |
+| `tdd` | 품질검증 | 테스트 선행 Red-Green-Refactor | `tests/`, `src/`, `CONTEXT.md` |
+| `diagnose-bug` | 분석·진단 | 버그 근본원인 진단 (grep 전 graphify) | `src/`, `tests/`, `CONTEXT.md` |
 
 ## 에이전트 인덱스
 
@@ -33,6 +36,10 @@ cleanup-auditor ──→ cleanup-deadcode        (발굴 후보를 실제 제�
 cleanup-auditor ──→ cleanup-files           (발굴 후보를 실제 제거)
 cleanup-auditor ──→ refactor-safe           (중복·복잡도 핫스팟 리팩토링)
 cleanup-deadcode ──→ refactor-safe          (죽은 코드 제거 후 구조 정리)
+auto-work ──→ clarify-requirements          (실행 직전 요구사항 게이트)
+clarify-requirements ──→ tdd                (수용 기준을 테스트로 옮김)
+tdd ──→ refactor-safe                       (Green 상태에서 구조 정리)
+diagnose-bug ──→ tdd                        (버그 재발 방지 회귀 테스트)
 ```
 
 ## 파일-스킬 매핑
