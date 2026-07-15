@@ -56,6 +56,9 @@
 | **자기 유지보수** | manage-skills / verify-implementation 메타 스킬이 코드 변경에 따라 스킬을 자동 갱신 |
 | **점진적 도입** | 빠른 시작(2 프롬프트)으로 최소 셋업 후, 필요에 따라 스킬을 하나씩 추가 가능 |
 | **요구사항 오정렬 방지** | 기본 포함 `clarify-requirements`(grilling) 스킬이 실행 전 수용 기준을 사용자와 정렬 — 잘못 이해한 채 작업하는 재작업을 차단 (mattpocock/skills 패턴) |
+| **스킬 트리거 정밀도** | 적극적(pushy) description 작성 + should/should-NOT near-miss 트리거 검증으로, 의도한 상황에서만 정확히 발동 (revfactory/harness 패턴) |
+| **피드백 기반 진화** | 피드백 유형→수정 대상 매핑 + CLAUDE.md 변경 이력 테이블로, 스킬/에이전트가 사용할수록 개선되고 퇴행이 방지됨 (revfactory/harness 패턴) |
+| **컨텍스트 경량화** | Progressive Disclosure(SKILL.md 500줄 이내, 세부는 references/ 분리)로 스킬이 많아져도 시스템 프롬프트 비대화를 억제 |
 | **대형 코드베이스 이해** | 선택적 Graphify 연동으로 코드베이스를 지식 그래프(God 노드/커뮤니티)로 1회 매핑 → grep 반복 없이 구조 파악, 토큰 절감 |
 | **피드백 루프 내장** | 기본 포함 `tdd`(테스트 선행)·`diagnose-bug`(근본원인) 스킬로 "동작하지 않는 코드"를 조기 차단 |
 
@@ -229,9 +232,12 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 승인한 스킬들을 생성해줘.
 
 스킬/에이전트 생성 규칙:
+- 생성 전 기존 스킬/에이전트와 중복 검토 — 겹치면 신규 대신 기존 항목 확장(UPDATE)
 - 스킬: .claude/skills/{name}/SKILL.md (frontmatter: name, description, argument-hint, allowed-tools)
 - 에이전트: .claude/agents/{name}.md (frontmatter: name, description, tools 쉼표 구분)
+- description은 트리거 상황 + 후속 키워드(재실행/업데이트/수정)를 포함해 적극적(pushy)으로 작성
 - 필수 섹션 순서: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조(| File | Purpose | 테이블, ls 검증 실제경로만) → ## 워크플로우 → ## 결과 출력 → ## 예외사항(2개+)
+- SKILL.md 본문 500줄 이내 — 초과분은 스킬 하위 references/로 분리 (Progressive Disclosure)
 - 검증 스킬은 워크플로우에 PASS/FAIL 기준 포함
 
 함께 생성:
@@ -356,6 +362,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 카테고리: 프로젝트관리 / 파이프라인 / 품질검증 / 분석진단 / 코드생성 / 문서릴리스 / 에이전트
 각각 이름(kebab-case), 한 줄 설명, 사용 상황, 워크플로우(3~5단계)를 포함해.
 실제로 자주 쓸 것만 선별하고, 너무 많이 만들지 마.
+에이전트가 2개 이상 협업해야 하면 팀 아키텍처 패턴(파이프라인/팬아웃-팬인/생성-검증/감독자 등)을 먼저 제안해.
 
 추천 결과를 보여준 뒤, 아래 기준으로 자체 점검하고 내 승인을 받아:
 - 스킬 개수가 적절한가 (10~20개 권장, 30개 이상은 과도)
@@ -399,9 +406,13 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 ````
 승인한 스킬과 에이전트를 생성해줘. 아래 품질 기준을 반드시 지켜:
 
+생성 전 중복 검토: 기존 스킬/에이전트와 역할이 겹치면 신규 생성 대신 기존 항목 확장(UPDATE)을 제안해.
+
 스킬 (.claude/skills/{name}/SKILL.md):
 - YAML frontmatter: name(디렉토리명 일치), description, argument-hint, allowed-tools
+- description은 트리거 상황 + 후속 키워드(재실행/업데이트/수정)를 포함해 적극적(pushy)으로 작성
 - 필수 섹션: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조 → ## 워크플로우 → ## 결과 출력 → ## 예외사항(2개+)
+- SKILL.md 본문 500줄 이내 — 초과분은 스킬 하위 references/로 분리
 
 에이전트 (.claude/agents/{name}.md):
 - YAML frontmatter: name, description(자동 위임 조건 포함), tools(쉼표 구분)
@@ -460,7 +471,10 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 스킬 시스템의 자기 유지보수를 위한 메타 스킬 3개를 생성해줘:
 
 1. verify-implementation — 모든 verify-* 스킬을 순차 실행, PASS/FAIL 판정, 이슈 수정 제안, 재검증
-2. manage-skills — git 변경사항 분석 → 스킬 커버리지 매핑 → UPDATE/CREATE 제안 → 품질 기준 강제
+2. manage-skills — git 변경사항 분석 → 스킬 커버리지 매핑 → UPDATE/CREATE 제안(CREATE 전 중복 검토) → 품질 기준 강제
+   - description 변경 시 트리거 검증: should-trigger / should-NOT-trigger(near-miss) 쿼리 각 3개 이상 점검
+   - 피드백 반영 시 유형별 수정 대상 매핑(결과물 품질→스킬 기준, 트리거 누락→description 등) 후
+     CLAUDE.md 변경 이력 테이블(| 날짜 | 변경 내용 | 대상 | 사유 |)에 기록
 3. archive-progress — PROGRESS.md에서 당월 이외 entries를 추출해 `.claude/progress/YYYY-MM.md`로 이동
    - 이동 대상은 사용자 승인 후 실행 (자동 이동 금지)
    - 옵션: --dry-run (보고만), --month YYYY-MM (특정 월 강제)
