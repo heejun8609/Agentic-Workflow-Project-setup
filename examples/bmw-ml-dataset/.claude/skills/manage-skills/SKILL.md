@@ -32,7 +32,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 git diff --name-only HEAD~1
 ```
 
-변경된 파일 목록을 수집합니다.
+변경된 파일 목록을 수집합니다. 주기 점검 시에는 PROGRESS.md의 스킬 실행 결과(성공/실패/우회)도 함께 스캔하여, 반복 실패하거나 사용자가 우회한 스킬을 개선 후보에 포함합니다 (SkillOpt-Sleep 패턴 — 제안만, 적용은 사용자 승인 후).
 
 ### Step 2: 스킬 커버리지 매핑
 
@@ -53,7 +53,19 @@ git diff --name-only HEAD~1
 - `## 참조` 테이블 형식, 실제 경로
 - `## 예외사항` 2개 이상
 
-### Step 5: 자동 업데이트
+### Step 5: 수정 게이트 (SkillOpt 패턴)
+
+스킬 본문 수정은 전체 재작성 없이 bounded edit(add/delete/replace 최소 diff, 1회 스킬당 최대 3개)로만 적용합니다.
+
+수용 전 Before/After 점검:
+- 개선 케이스: 이번 수정이 해결해야 하는 과거 실패 상황 1개 이상
+- 회귀 케이스: 기존에 잘 동작하던 대표 상황 2개 이상
+- **PASS**: 수정본이 개선 케이스를 해결하고 회귀 케이스를 모두 유지 → 수용
+- **FAIL**: 회귀 케이스가 하나라도 깨짐 → 수정 폐기 후 더 작은 edit로 재시도
+
+수정 후 본문이 늘어나기만 하지 않도록 add/delete 균형을 유지합니다.
+
+### Step 6: 자동 업데이트
 
 `--auto-apply` 시 CLAUDE.md의 스킬 테이블, `skill-cross-reference.md`, `manage-skills` 자체를 갱신합니다.
 
@@ -68,7 +80,7 @@ git diff --name-only HEAD~1
 | pipeline | ⚠️ UPDATE | 참조 경로 1건 수정 |
 | augment-impact | 🆕 CREATE | 신규 생성 권장 |
 
-**요약**: 1 UPDATE, 1 CREATE 제안
+**요약**: 1 UPDATE, 1 CREATE 제안 · 수정 게이트: 1 edit 적용, 회귀 0건
 ```
 
 ## 예외사항

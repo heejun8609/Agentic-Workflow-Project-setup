@@ -58,6 +58,8 @@
 | **요구사항 오정렬 방지** | 기본 포함 `clarify-requirements`(grilling) 스킬이 실행 전 수용 기준을 사용자와 정렬 — 잘못 이해한 채 작업하는 재작업을 차단 (mattpocock/skills 패턴) |
 | **스킬 트리거 정밀도** | 적극적(pushy) description 작성 + should/should-NOT near-miss 트리거 검증으로, 의도한 상황에서만 정확히 발동 (revfactory/harness 패턴) |
 | **피드백 기반 진화** | 피드백 유형→수정 대상 매핑 + CLAUDE.md 변경 이력 테이블로, 스킬/에이전트가 사용할수록 개선되고 퇴행이 방지됨 (revfactory/harness 패턴) |
+| **스킬 수정 안전장치** | 스킬 수정은 bounded edit(최소 diff, 1회 최대 3개) + 수정 게이트(개선/회귀 케이스 Before/After 점검) 통과 시에만 수용 — 수정이 누적돼도 스킬이 퇴행·비대화하지 않음 (microsoft/SkillOpt 패턴) |
+| **세션 기록 기반 스킬 개선** | PROGRESS.md에 스킬 실행 결과(성공/실패/우회)를 남기고, manage-skills가 주기 점검 시 스캔하여 반복 실패 스킬을 개선 후보로 제안 — 승인 후에만 적용 (SkillOpt-Sleep 패턴) |
 | **컨텍스트 경량화** | Progressive Disclosure(SKILL.md 500줄 이내, 세부는 references/ 분리)로 스킬이 많아져도 시스템 프롬프트 비대화를 억제 |
 | **대형 코드베이스 이해** | 선택적 Graphify 연동으로 코드베이스를 지식 그래프(God 노드/커뮤니티)로 1회 매핑 → grep 반복 없이 구조 파악, 토큰 절감 |
 | **피드백 루프 내장** | 기본 포함 `tdd`(테스트 선행)·`diagnose-bug`(근본원인) 스킬로 "동작하지 않는 코드"를 조기 차단 |
@@ -245,8 +247,8 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - .claude/references/skill-cross-reference.md (스킬 인덱스)
 - .claude/references/safe-cleanup-strategy.md (정리 안전 5단계 모델 + 면제 패턴)
 - .claude/references/CONTEXT.md (도메인 용어·개념 사전 — 스킬/에이전트가 참조하여 일관된 용어로 소통)
-- 메타 스킬 3개: verify-implementation (통합 검증), manage-skills (스킬 유지보수), archive-progress (PROGRESS.md 월별 archive)
-- auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 작업 실행 전 clarify-requirements 게이트 + graphify query 이해 단계 포함, 완료 시 PROGRESS.md 기록 + PLAN.md 항목 삭제까지 자동 처리
+- 메타 스킬 3개: verify-implementation (통합 검증), manage-skills (스킬 유지보수 — 수정은 bounded edit + 개선/회귀 케이스 수정 게이트 통과 시에만 수용, 주기 점검 시 PROGRESS.md 스킬 실행 결과 스캔), archive-progress (PROGRESS.md 월별 archive)
+- auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 작업 실행 전 clarify-requirements 게이트 + graphify query 이해 단계 포함, 완료 시 PROGRESS.md 기록(사용 스킬·실행 결과 포함) + PLAN.md 항목 삭제까지 자동 처리
 - 기본 포함 정리 세트: cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트 (모두 safe-cleanup-strategy.md의 5단계 모델 준수 — 자동 삭제 금지, 사용자 승인 후 제거·검증)
 - 기본 포함 엔지니어링 워크플로우 세트: clarify-requirements (실행 전 요구사항 정렬), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
 
@@ -473,6 +475,9 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 1. verify-implementation — 모든 verify-* 스킬을 순차 실행, PASS/FAIL 판정, 이슈 수정 제안, 재검증
 2. manage-skills — git 변경사항 분석 → 스킬 커버리지 매핑 → UPDATE/CREATE 제안(CREATE 전 중복 검토) → 품질 기준 강제
    - description 변경 시 트리거 검증: should-trigger / should-NOT-trigger(near-miss) 쿼리 각 3개 이상 점검
+   - 본문 수정은 bounded edit(add/delete/replace 최소 diff, 1회 스킬당 최대 3개)로 제한하고,
+     개선 케이스(1개+) + 회귀 케이스(2개+) Before/After 점검을 통과한 수정만 수용 (SkillOpt 수정 게이트)
+   - 주기 점검 시 PROGRESS.md의 스킬 실행 결과(성공/실패/우회)를 스캔해 반복 실패·우회 스킬을 개선 후보로 제안 (승인 후 적용)
    - 피드백 반영 시 유형별 수정 대상 매핑(결과물 품질→스킬 기준, 트리거 누락→description 등) 후
      CLAUDE.md 변경 이력 테이블(| 날짜 | 변경 내용 | 대상 | 사유 |)에 기록
 3. archive-progress — PROGRESS.md에서 당월 이외 entries를 추출해 `.claude/progress/YYYY-MM.md`로 이동
