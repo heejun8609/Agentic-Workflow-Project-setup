@@ -9,7 +9,7 @@
 ## 사용법
 
 1. Kiro IDE에서 프로젝트 폴더를 연다 (Kiro CLI는 프로젝트 폴더에서 `kiro-cli chat`)
-2. 새 채팅(Spec 세션이 아닌 일반 Vibe 채팅)에 아래 **Phase 1 ~ Phase 8**을 순서대로 입력한다
+2. 새 채팅(Spec 세션이 아닌 일반 Vibe 채팅)에 아래 **Phase 1 ~ Phase 8**을 순서대로 입력한다 (Phase 9는 작업별로 모델을 나누고 싶을 때만)
 3. 각 Phase의 `{placeholder}`를 실제 프로젝트 내용으로 치환한다
 4. AI 응답을 검토하고 승인/수정하며 진행한다
 
@@ -396,6 +396,7 @@ tools: ["read", "shell"]
 
 **선택 필드** (필요한 것만 사용):
 - `model`: Kiro 모델 ID (예: `claude-sonnet-4.6`). 생략하면 기본 모델을 쓴다
+  - 에이전트 선택기에서 직접 쓸 때 적용된다. 단계별로 모델을 확실히 나누려면 Phase 9의 워크플로우 `modelId`를 쓴다
   - 사용 가능한 ID는 채팅의 `/model`로 확인. 없는 ID를 쓰면 첫 요청이 실패할 수 있다
 - `permissions.rules`: 능력(capability) 단위 규칙 — `effect`는 `allow`(묻지 않고 실행)·`ask`(확인)·`deny`(차단)
   - 예: 감사 전용 에이전트에서 삭제 계열 셸 명령 차단
@@ -706,6 +707,72 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
 
 ---
 
+## Phase 9 (선택): 작업별 모델 분담 워크플로우
+
+계획·구현·검증·피드백 판단을 서로 다른 모델에 맡기고 싶을 때 Kiro 워크플로우 레시피를 만든다.
+레시피는 단계마다 `modelId`를 지정할 수 있고, 각 단계는 새 컨텍스트에서 실행되므로 검증자가 구현자의 추론을 물려받지 않는다.
+
+```
+`.kiro/workflows/plan-implement-verify.workflow.json` 워크플로우 레시피를 만들어줘.
+
+- inputs: task (prompt)
+- 레시피 기본 modelId: {계획 모델 ID}
+- 산출물 디렉토리: .kiro/workflow-output/ (.gitignore에 추가)
+
+단계:
+1. plan — agent: wf-planner, modelId: {계획 모델 ID}
+   - 소스 수정 없이 .kiro/workflow-output/plan.md 작성: 변경할 파일, 단계, 수용 기준, 테스트 명령(tech.md 기준)
+   - 수용 기준을 정할 수 없으면 send_message severity warning으로 질문
+   - artifacts: plan
+2. implement — agent: wf-coder, modelId: {구현 모델 ID}
+   - 이전 실행의 review/triage 파일을 지우고 plan.md대로 구현, 테스트 전체 PASS 확인
+   - git commit/push 금지
+3. verify-loop — type: repeat, maxIterations: 3, onMaxIterations: pause
+   - stopCondition: fileCheck .kiro/workflow-output/triage.json 의 done == true
+   3-1. verify — agent: semantic_reviewer, modelId: {검증 모델 ID}
+        - 코드 수정 금지. `git diff HEAD` + untracked 새 파일을 plan.md의 수용 기준과 대조
+        - review.md + review.json({verdict: APPROVED|CHANGES_REQUESTED, findings: [{id, severity, file, issue, evidence, suggestion}], reviewDoc})
+        - 판정과 관계없이 send_message severity success로 종료
+        - artifacts: review
+   3-2. triage — agent: wf-coder, modelId: {판단 모델 ID}
+        - finding마다 코드를 직접 확인해 ACCEPT / REJECT / DEFER 판정 (검증자 주장을 그대로 믿지 않음)
+        - ACCEPT만 최소 변경으로 반영하고 테스트 전체 PASS 확인, git commit/push 금지
+        - triage.md에 회차별 판정 표(| ID | 판정 | 이유 | 변경 파일 |) 누적, DEFER는 PLAN/BACKLOG 후보로 표에만 기록
+        - triage.json({verdict, accepted, rejected, deferred, testsPassed, done}) 덮어쓰기
+          done = (accepted == 0 && testsPassed) — 반영한 변경이 있으면 다시 검증받음
+
+만든 뒤 validate_workflow로 검사하고 오류와 경고를 모두 보고해. 실행은 하지 마.
+```
+
+### 모델 ID 예시
+
+| 역할 | 예시 모델 | modelId |
+|------|----------|---------|
+| 계획 · 구현 · 피드백 판단 | Claude Opus 5.5 | `claude-opus-5.5` |
+| 검증 | GPT 6.2 Astra | `gpt-6.2-astra` |
+
+> 전체 예시: [`examples/bmw-ml-dataset/.kiro/workflows/plan-implement-verify.workflow.json`](examples/bmw-ml-dataset/.kiro/workflows/plan-implement-verify.workflow.json)
+
+### 실행
+- Kiro IDE: 채팅에서 "plan-implement-verify 레시피로 {작업 설명} 실행해줘" → 채팅 위 Workflows에서 단계별 진행 확인
+- Kiro CLI: `/workflow run plan-implement-verify --task "{작업 설명}"`
+- 워크플로우 기능이 켜져 있어야 한다. 워크스페이스의 `.kiro/workflows/` 레시피는 워크스페이스를 신뢰(trust)한 뒤에 로드된다
+
+### 핵심 원칙
+- **모델 결정 순서**: 단계 `modelId` → 레시피 `modelId` → 레시피를 실행한 부모 세션의 모델 → 단계 에이전트의 기본값. 에이전트 파일의 `model`은 순위가 가장 낮아 부모 세션 모델에 덮이므로, 모델을 고정하려면 **단계마다 `modelId`를 적는다**
+- **ID 확인 필수**: 없는 ID는 검사에서 경고만 나고 그 단계의 첫 모델 호출에서 실패한다 (대체 모델 없음). 실행 전에 채팅의 `/model`과 `validate_workflow`로 확인한다
+- **서브에이전트로는 대체하지 않는다**: IDE에서 커스텀 에이전트를 서브에이전트로 부를 때 `model` 필드가 무시된다는 이슈가 보고되어 있다 ([kirodotdev/Kiro#6637](https://github.com/kirodotdev/Kiro/issues/6637)). 모델 분담은 워크플로우 레시피로 한다
+- **검증자는 판정만, 반영은 판단 단계가 결정**: 검증 모델의 오탐을 그대로 반영하지 않도록 triage가 근거를 확인하고, 거절 이유를 triage.md에 남긴다
+- **반복 상한**: `maxIterations: 3`, 상한에 닿으면 `pause`로 멈추고 사용자가 결정한다
+- **GPT 6.2 Astra 제약** (2026-12 기준 Kiro 문서):
+  - Kiro Enterprise 조직 대상 Preview(Experimental)이며 접근이 제한됨. 관리자가 모델 승인 목록에 추가해야 보인다
+  - Preview 모델은 "Kiro Excluded Model"이라 AWS Service Terms의 출력물 면책(50.10)이 적용되지 않음
+  - 추론은 US 지역에서만 처리됨
+  - 비용 배수 7.2x (272K 토큰 초과 요청은 14.4x). Opus 5.5는 2.0x이므로 검증 단계에는 diff만 넘긴다
+  - 접근 권한이 없으면 verify 단계의 `modelId`만 다른 모델로 바꾼다. 구현 모델과 다른 제공사의 모델을 고르면 검증 관점이 겹치지 않는다
+
+---
+
 ## 전체 실행 순서 요약
 
 ```
@@ -717,6 +784,7 @@ Phase 5 → 스킬(.kiro/skills/) + 에이전트(.kiro/agents/) 생성 (구현 +
 Phase 6 → 레퍼런스 문서 구성 (공유 지식 + safe-cleanup-strategy.md + CONTEXT.md 도메인 용어집)
 Phase 7 → 검증/유지보수 메타 스킬 생성 (자기 유지)
 Phase 8 → 자율 워크플로우 실행 (자동화)
+Phase 9 → (선택) 작업별 모델 분담 워크플로우 레시피 (.kiro/workflows/: 계획·구현·판단 / 검증 모델 분리)
 ```
 
 ---
@@ -780,7 +848,7 @@ Phase 8 → 자율 워크플로우 실행 (자동화)
 | **실행 시간** | 짧음 (1~5분) | 길 수 있음 (5~30분) |
 | **컨텍스트** | 메인 대화 컨텍스트 공유 | 독립 컨텍스트 (메인 오염 없음) |
 | **메모리** | 세션 내에서만 유효 | 별도 메모리 기능 없음 — 파일(PROGRESS.md 등)이나 knowledgeBase로 보존 |
-| **모델** | 부모 모델 고정 | `model` 필드로 별도 지정 가능 |
+| **모델** | 부모 모델 고정 | `model` 필드로 지정 가능 (단계별 분담은 Phase 9 워크플로우 `modelId`가 확실) |
 | **도구·권한** | 메인 세션 권한 그대로 | `tools`·`permissions`로 제한 가능 |
 | **적합한 작업** | 검증, 빌드, 배포 체크리스트, 문서 생성 | 품질 감사, 패턴 탐지, 회귀 감지, 테스트 생성 |
 
@@ -793,6 +861,7 @@ Phase 8 → 자율 워크플로우 실행 (자동화)
 | Kiro 기능 | 이 셋업과의 관계 | 권장 사용법 |
 |-----------|-----------------|------------|
 | **Specs** (`.kiro/specs/{feature}/` — requirements → design → tasks) | `clarify-requirements` + PLAN.md와 역할이 겹침 | 여러 파일에 걸친 기능 개발은 Spec으로 진행하고 PLAN.md에는 `Spec: {feature}` 한 줄로 연결. `clarify-requirements`는 Spec 없이 처리하는 작은 작업의 게이트로 사용 |
+| **Workflows** (`.kiro/workflows/`) | auto-work 루프·서브에이전트 위임과 역할이 겹침 | 단계마다 다른 모델·독립 컨텍스트가 필요한 큰 작업은 레시피(Phase 9)로, 작은 작업의 반복 처리는 auto-work로 |
 | **Hooks** (`.kiro/hooks/`) | 셋업에는 없음 | 파일 저장 시 테스트 실행처럼 사람이 매번 요청하던 반복 동작이 있을 때만 추가 (선택) |
 | **AGENTS.md** | steering의 대안 | 다른 AI 도구와 같은 규칙 파일을 공유해야 할 때 루트 `AGENTS.md` 사용. 항상 포함되며 inclusion 모드는 없음 |
 | **Agent Skills 표준** | `.kiro/skills/`가 이 표준을 따름 | Claude Code와 병행하면 같은 SKILL.md를 `.claude/skills/`에도 둘 수 있다. 단 Kiro용은 `argument-hint`·`allowed-tools`·`$ARGUMENTS`를 쓰지 않는다 |

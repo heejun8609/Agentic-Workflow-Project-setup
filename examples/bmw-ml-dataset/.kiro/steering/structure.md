@@ -28,5 +28,7 @@ bmw-ml-dataset/
     ├── steering/         # 항상 로드되는 규칙(always) + 참조 문서(manual)
     ├── skills/           # 스킬 (/스킬명)
     ├── agents/           # 커스텀 에이전트 (서브에이전트로 위임)
+    ├── workflows/        # 단계별 모델을 지정한 워크플로우 레시피
+    ├── workflow-output/  # 레시피 실행 산출물 (plan/review/triage, 커밋 제외)
     └── progress/         # PROGRESS.md 월별 archive
 ```

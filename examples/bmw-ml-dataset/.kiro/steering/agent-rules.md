@@ -52,6 +52,17 @@ inclusion: always
 | `quality-auditor` | 데이터셋 품질 종합 감사 — 자동 위임으로 품질 이슈 탐지 |
 | `cleanup-auditor` | 죽은 코드·파일·기술부채 종합 감사 — 자동 위임으로 정리 후보 발굴 (제안만, 삭제 안 함. 삭제 계열 셸 명령은 `permissions`로 차단) |
 
+### Workflows (`.kiro/workflows/`)
+
+> 단계마다 다른 모델을 쓰는 레시피. 채팅에서 "plan-implement-verify 레시피로 {작업} 실행해줘" (CLI: `/workflow run plan-implement-verify --task "..."`). 실행 산출물은 `.kiro/workflow-output/`에 남는다.
+
+| Recipe | 흐름 | 모델 |
+|--------|------|------|
+| `plan-implement-verify` | 계획 → 구현 → [검증 → 피드백 판단·반영] 최대 3회 | 계획·구현·판단: `claude-opus-5.5` / 검증: `gpt-6.2-astra` |
+
+- 검증 피드백은 그대로 반영하지 않는다. 판단 단계가 finding마다 코드를 확인해 ACCEPT / REJECT / DEFER로 판정하고, ACCEPT만 반영한다
+- 3회 안에 끝나지 않으면 run이 멈추고 사용자 판단을 기다린다
+
 ### 참조 문서 (`.kiro/steering/`, `inclusion: manual`)
 
 > 항상 로드되지 않는다. 스킬·에이전트는 경로로 읽고, 사용자는 채팅에서 `#파일명`으로 첨부한다.

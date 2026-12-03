@@ -125,7 +125,7 @@ kiro-cli chat
 |------|------|-----------|----------|------|
 | **빠른 시작** | README 섹션 5 | 2개 | 10~15분 | 최소한의 입력으로 빠르게 셋업. 소규모 프로젝트에 적합 |
 | **단계별 가이드** | README 섹션 6 | 5개 | 20~30분 | 단계마다 결과를 확인하며 진행. AI 자체 검증 포함 |
-| **상세 프롬프트** | `KIRO_PROJECT_SETUP_PROMPT.md` | 8개 | 30~45분 | Phase별 전체 프롬프트 + 스킬/에이전트 템플릿 + 품질 체크리스트(Appendix A/B/C/D) 포함. 품질을 최대한 통제하고 싶을 때 사용 |
+| **상세 프롬프트** | `KIRO_PROJECT_SETUP_PROMPT.md` | 8개 (+선택 Phase 9) | 30~45분 | Phase별 전체 프롬프트 + 스킬/에이전트 템플릿 + 품질 체크리스트(Appendix A/B/C/D) 포함. 품질을 최대한 통제하고 싶을 때 사용 |
 
 **선택 기준:**
 - **"빨리 써보고 싶다"** → 빠른 시작 (섹션 5)
@@ -644,6 +644,21 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 
 세션 시작 시 AI가 자동으로 당월 이외 entries를 발견하면 archive 후보로 보고합니다 (자동 이동은 사용자 승인 후 실행).
 
+### 작업별 모델 분담 워크플로우 (선택, Phase 9)
+
+계획·구현·피드백 판단은 Opus, 검증은 다른 모델(예: GPT 6.2 Astra)에 맡기는 레시피 `.kiro/workflows/plan-implement-verify.workflow.json`을 실행합니다.
+
+```
+# IDE 채팅
+plan-implement-verify 레시피로 "검증 모듈에 분포 검증 추가" 실행해줘
+
+# CLI
+/workflow run plan-implement-verify --task "검증 모듈에 분포 검증 추가"
+```
+
+흐름: 계획(Opus) → 구현(Opus) → [검증(Astra) → 피드백 판단·반영(Opus)] 최대 3회.
+검증 결과는 `.kiro/workflow-output/review.json`, 반영 판단(ACCEPT / REJECT / DEFER와 이유)은 `triage.md`에 남습니다. 3회 안에 끝나지 않으면 run이 멈추고 결정을 기다립니다.
+
 ### 작업 흐름 다이어그램
 
 ```
@@ -716,9 +731,13 @@ your-project/
     │   ├── diagnose-bug/SKILL.md           # 버그 근본원인 진단 (기본 포함)
     │   └── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
     │
-    └── agents/                        # 에이전트 (서브에이전트로 별도 컨텍스트에서 자율 실행)
-        ├── cleanup-auditor.md         # 죽은 코드·기술부채 감사 (기본 포함)
-        └── {에이전트들}.md
+    ├── agents/                        # 에이전트 (서브에이전트로 별도 컨텍스트에서 자율 실행)
+    │   ├── cleanup-auditor.md         # 죽은 코드·기술부채 감사 (기본 포함)
+    │   └── {에이전트들}.md
+    │
+    ├── workflows/                     # (선택, Phase 9) 단계별 모델을 지정한 워크플로우 레시피
+    │   └── plan-implement-verify.workflow.json
+    └── workflow-output/               # (선택) 레시피 실행 산출물 plan/review/triage — 커밋 제외
 ```
 
 ### 각 파일의 역할
@@ -857,6 +876,13 @@ P2: 코드 리팩토링
 
 프로젝트 규모가 크거나 특수한 요구사항이 있으면 단계별 가이드를 권장합니다.
 
+### Q: 작업별로 다른 모델을 쓸 수 있나? (예: 계획·구현은 Opus, 검증은 Astra)
+
+**A:** 네. Kiro 워크플로우 레시피는 단계마다 `modelId`를 지정할 수 있습니다. `KIRO_PROJECT_SETUP_PROMPT.md`의 Phase 9와 예시 레시피를 참고하세요. 주의할 점:
+- 단계 `modelId`가 레시피 기본값, 부모 세션 모델, 에이전트 파일의 `model`보다 우선합니다. 에이전트 파일의 `model`만으로는 부모 세션 모델에 덮입니다.
+- 없는 모델 ID는 실행 중에 실패하므로 `/model`과 `validate_workflow`로 먼저 확인하세요.
+- GPT 6.2 Astra는 Kiro Enterprise 대상 Preview 모델이며(접근 제한, US 전용, 출력물 면책 미적용), 비용 배수가 7.2x(272K 토큰 초과 시 14.4x)입니다. 접근이 없으면 검증 단계의 `modelId`만 바꾸면 됩니다.
+
 ### Q: Kiro의 Specs 기능과 PLAN.md는 어떻게 나눠 쓰나?
 
 **A:** 여러 파일에 걸친 기능 개발은 Kiro Spec(`.kiro/specs/{feature}/`의 requirements → design → tasks)으로 진행하고, PLAN.md에는 `Spec: {feature}` 한 줄로 연결하는 것을 권장합니다. `clarify-requirements`는 Spec 없이 처리하는 작은 작업의 실행 전 게이트로 씁니다. 자세한 내용은 `KIRO_PROJECT_SETUP_PROMPT.md`의 Appendix D를 참고하세요.
@@ -946,6 +972,7 @@ P2: 코드 리팩토링
 
 | 문서 | 위치 | 용도 |
 |------|------|------|
-| 셋업 프롬프트 (Kiro) | `KIRO_PROJECT_SETUP_PROMPT.md` | 8 Phase + Appendix A/B/C/D |
+| 셋업 프롬프트 (Kiro) | `KIRO_PROJECT_SETUP_PROMPT.md` | 8 Phase + 선택 Phase 9 (모델 분담 워크플로우) + Appendix A/B/C/D |
+| 모델 분담 레시피 예시 | `examples/bmw-ml-dataset/.kiro/workflows/plan-implement-verify.workflow.json` | 계획·구현·판단 Opus 5.5 / 검증 GPT 6.2 Astra |
 | 셋업 프롬프트 (Claude Code 원본) | `main` 브랜치의 `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` | Claude Code용 원본 |
 | 이 사용 설명서 | `README.md` | 실전 사용법 + 복사-붙여넣기 프롬프트 |
