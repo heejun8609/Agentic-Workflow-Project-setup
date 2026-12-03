@@ -6,6 +6,20 @@
 
 ---
 
+## 처음 쓰는 경우
+
+이 순서만 따라가면 됩니다. 나머지 섹션은 필요할 때 찾아 읽으세요.
+
+1. **가이드 받기**: 이 저장소를 셋업할 프로젝트 폴더 **밖**에 받습니다 ([3. 사전 준비](#3-사전-준비)). 프로젝트 안에 두면 AI가 이 가이드까지 프로젝트 파일로 분석합니다
+2. **프로젝트 열기**: Kiro IDE에서 셋업할 프로젝트 폴더를 열고 새 세션을 시작합니다 (Plan·Spec 같은 워크플로우 에이전트는 고르지 않음)
+3. **Prompt 1**: [5. 빠른 시작](#5-빠른-시작)의 Prompt 1을 채팅창에 붙여 넣고 `{…}` 자리를 채웁니다. AI가 프로젝트 유형과 추천 스킬 목록을 보여 주면 검토하고 승인합니다
+4. **Prompt 2**: 같은 채팅에 Prompt 2를 붙여 넣습니다
+5. **확인**: [셋업 확인](#셋업-확인) 표대로 점검한 뒤 `/status`로 첫 작업을 시작합니다
+
+> 자동 작업 `/auto-work`는 AI가 파일을 직접 고칩니다. 처음에는 꼭 `/auto-work --max-tasks 1 --interactive`로 한 건씩 확인하며 실행하세요.
+
+---
+
 ## 목차
 
 1. [개요](#1-개요)
@@ -55,7 +69,7 @@
 | **진행 기록 분할 보관** | PROGRESS.md는 당월 entries만 유지하고, 이전 월은 `.kiro/progress/YYYY-MM.md`로 archive — 파일이 비대해지지 않음 |
 | **스킬/에이전트 분리** | 정형 작업(스킬)과 자율 작업(에이전트)을 명확히 분리하여 예측 가능한 AI 활용 |
 | **품질 기준 내장** | 스킬 생성 시 필수 섹션, PASS/FAIL 기준, 예외사항 등 품질 체크리스트가 강제됨 |
-| **자기 유지보수** | manage-skills / verify-implementation 메타 스킬이 코드 변경에 따라 스킬을 자동 갱신 |
+| **자기 유지보수** | manage-skills / verify-implementation 메타 스킬이 코드 변경을 분석해 스킬 갱신을 제안 (적용은 사용자 승인 후) |
 | **점진적 도입** | 빠른 시작(2 프롬프트)으로 최소 셋업 후, 필요에 따라 스킬을 하나씩 추가 가능 |
 | **요구사항 오정렬 방지** | 기본 포함 `clarify-requirements`(grilling) 스킬이 실행 전 수용 기준을 사용자와 정렬 — 잘못 이해한 채 작업하는 재작업을 차단 (mattpocock/skills 패턴) |
 | **스킬 트리거 정밀도** | 적극적(pushy) description 작성 + should/should-NOT near-miss 트리거 검증으로, 의도한 상황에서만 정확히 발동 (revfactory/harness 패턴) |
@@ -64,7 +78,8 @@
 | **세션 기록 기반 스킬 개선** | PROGRESS.md에 스킬 실행 결과(성공/실패/우회)를 남기고, manage-skills가 주기 점검 시 스캔하여 반복 실패 스킬을 개선 후보로 제안 — 승인 후에만 적용 (SkillOpt-Sleep 패턴) |
 | **컨텍스트 경량화** | Progressive Disclosure(SKILL.md 500줄 이내, 세부는 references/ 분리)로 스킬이 많아져도 시스템 프롬프트 비대화를 억제 |
 | **대형 코드베이스 이해** | 선택적 Graphify 연동으로 코드베이스를 지식 그래프(God 노드/커뮤니티)로 1회 매핑 → grep 반복 없이 구조 파악, 토큰 절감 |
-| **피드백 루프 내장** | 기본 포함 `tdd`(테스트 선행)·`diagnose-bug`(근본원인) 스킬로 "동작하지 않는 코드"를 조기 차단 |
+| **피드백 루프 내장** | 기본 포함 `tdd`(테스트 선행)·`diagnose-bug`(근본원인) 스킬로 "동작하지 않는 코드"를 조기 차단 (코드 개발형 기준) |
+| **분석·문서형 지원** | 코드를 고치지 않는 분석 작업은 분석 섹션 작성, 문서 근거 검증, 기준선 검사, 읽기 전용 검토 에이전트로 기본 세트를 바꿈 |
 
 ### 한계
 
@@ -95,19 +110,32 @@
 
 ### 필수 조건
 
-- [x] Kiro IDE 또는 Kiro CLI가 설치되어 있음
-- [x] 프로젝트 폴더가 존재하고 기본 코드가 있음
-- [x] 터미널에서 프로젝트 폴더로 이동한 상태
+- [x] Kiro IDE 또는 Kiro CLI가 설치되어 있고 로그인되어 있음
+- [x] 셋업할 프로젝트 폴더가 있음 (코드, 또는 분석할 자료와 업무 문서)
 
 ### 권장 조건
 
-- [x] git이 초기화되어 있음 (`git init` 완료)
+- [x] git이 초기화되어 있음 (`git init` 완료). Git이 아닌 다운로드본이면 상세 프롬프트 Phase 3·7의 대안을 씁니다
 - [x] 패키지 매니저 설정 파일 존재 (`package.json`, `pyproject.toml`, `Cargo.toml` 등)
-- [x] 테스트 프레임워크가 설정되어 있음 (pytest, jest, etc.)
+- [x] 테스트 프레임워크가 설정되어 있음 (pytest, jest, etc.). 분석·문서형이면 없어도 됩니다
+- [x] 기존 업무 문서(작업 리스트, WBS, 회의록)가 있으면 경로를 알아 둡니다. Prompt 1에 넣습니다
+
+### 이 가이드 받기
+
+```bash
+# 셋업할 프로젝트 폴더 밖에 받는다 (예: 홈 폴더)
+git clone -b kiro https://github.com/heejun8609/claude-code-project-setup.git ~/kiro-setup-guide
+```
+
+- 비공개 저장소이면 저장소 소유자에게 접근 권한을 받은 뒤 받습니다
+- 이 가이드는 프롬프트를 복사해 오는 용도입니다. 프로젝트에 복사해 넣지 않습니다. 예외로 `templates/`의 파일은 안내에 따라 프로젝트 `.kiro/`로 복사합니다
 
 ### 시작 방법
 
-- **Kiro IDE**: 프로젝트 폴더를 열고, 채팅 패널에서 새 채팅(Spec 세션이 아닌 일반 Vibe 채팅)을 시작
+- **Kiro IDE**
+  1. File > Open Folder로 셋업할 프로젝트 폴더를 엽니다 (분석·문서형이고 저장소를 고치지 않으려면 저장소의 **상위 폴더**를 엽니다. 상세 프롬프트 Phase 3)
+  2. 채팅 창의 새 세션 화면("Let's build")에서 워크플로우 에이전트(Spec, Plan, Bug Fix, Quick Spec)를 고르지 말고 채팅 입력창에 바로 프롬프트를 붙여 넣습니다. 기본(Default) 에이전트가 처리합니다
+  3. Plan 에이전트는 읽기 전용이라 파일을 만들지 못합니다. 채팅 입력창 아래 막대의 에이전트 이름이 "Default"인지 확인하세요
 - **Kiro CLI**:
 
 ```bash
@@ -142,7 +170,9 @@ kiro-cli chat
 
 ### Prompt 1: 기반 구축 + 스킬 설계
 
-아래를 Kiro 채팅에 그대로 복사-붙여넣기하세요. `{한 줄 설명}` 부분만 본인 프로젝트에 맞게 수정합니다.
+아래를 Kiro 채팅에 그대로 복사-붙여넣기하세요. 고칠 곳은 두 군데입니다.
+- `{한 줄 설명}`: 프로젝트 목표 한 줄
+- `{경로 — …}`: 기존 업무 문서 경로. 없으면 `## 기존 업무 문서` 절을 통째로 지웁니다
 
 ````
 이 프로젝트에 Kiro AI 에이전트 환경을 구축해줘. 아래 단계를 순서대로 진행해:
@@ -159,12 +189,13 @@ kiro-cli chat
 기존 업무 문서가 있으면 코드보다 먼저 읽고, steering에는 내용을 복사하지 말고 경로와 역할만 적어.
 프로젝트를 탐색하여 `.kiro/steering/`에 아래 4개 파일을 생성해 (모두 맨 위에 `inclusion: always` frontmatter):
 - product.md: Project Overview, Core Concepts
-- tech.md: Tech Stack, Running Commands
+- tech.md: Tech Stack, Running Commands, 이 PC에서 실제로 실행할 수 있는지 (언어 버전, 설정 파일, 자격 증명 유무)
 - structure.md: Folder Structure
 - agent-rules.md: AI Instructions (파일을 읽은 후 수정, 테스트 필수, 커밋 금지, 서브에이전트 최대 3개) + Custom Skills & Agents 섹션 (빈 테이블로)
+  - 4번에서 분석·문서형으로 판단되면 "테스트 필수"를 이렇게 바꿔: 분석 대상은 고치지 않음, 실행하지 못한 확인은 PASS가 아니라 "미실행"과 이유로 적음, 근거는 파일 경로와 행 번호로 붙임
 
 ### 2. PLAN.md + PROGRESS.md + BACKLOG.md 생성
-- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**. 기존 작업 리스트가 있으면 그 작업 ID·완료 기준을 그대로 쓰고 원본 경로를 상단에 적기
+- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**. 기존 작업 리스트가 있으면 그 작업 ID·완료 기준을 그대로 쓰고 원본 경로를 상단에 적기. 발송·승인·설치처럼 사람이 할 일은 "초안 준비"까지만 PLAN에 두기
 - PROGRESS.md: Active 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.kiro/progress/YYYY-MM.md`)
 - BACKLOG.md: 외부 의존성 차단 작업 ([BL-NN] ID, Blocker / Unblock trigger / Owner / Linked PLAN section 메타 필수)
 - agent-rules.md에 추가 규칙:
@@ -173,11 +204,14 @@ kiro-cli chat
   - 작업 완료 시 PROGRESS.md 기록 후 PLAN.md에서 해당 줄 즉시 삭제 ([x]로 남기지 않음)
 
 ### 3. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 말 것 — .kiro/settings/ 등 다른 Kiro 설정까지 빠짐)
-(저장소를 고치지 않는 작업이거나 저장소 사본이 Git이 아니면, 대신 작업 파일을 저장소 밖 워크스페이스 루트에 둬도 됨 — 상세 프롬프트 Phase 3)
+(단, 워크스페이스 루트가 Git 저장소가 아니면 — 예: 저장소의 상위 폴더를 열었거나 Git이 아닌 다운로드본이면 — .gitignore는 건드리지 말고 작업 파일을 워크스페이스 루트에 둬)
 
 ### 4. 스킬/에이전트 추천
-먼저 프로젝트 유형(코드 개발형 / 분석·문서형 / 혼합)을 근거와 함께 판단해 (상세 프롬프트 Phase 4 유형표). 분석·문서형이면 정리 세트·tdd 대신 분석 섹션 작성, 문서 근거 검증, 기준선 검사, 읽기 전용 검토 에이전트로 추천해.
-프로젝트에 필요한 Skills, Agents를 카테고리별로 추천해줘:
+먼저 프로젝트 유형을 근거와 함께 판단해:
+- 코드 개발형(코드를 고치고 테스트로 검증): 정리 세트(cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트)와 clarify-requirements, tdd, diagnose-bug를 기본으로 포함
+- 분석·문서형(기존 코드·자료를 읽고 분석서·진단 보고서를 만들며, 분석 대상은 고치지 않음): 정리 세트·tdd는 빼고, clarify-requirements, diagnose-bug(수정 없는 정적판), cleanup-auditor(읽기 전용판)에 더해 분석 섹션 작성, 문서 근거 검증(인용한 파일·행 확인), 기준선 검사, 읽기 전용 검토 에이전트, 메시지 초안 스킬을 추천
+- 혼합: 지금 단계 기준으로 고름
+판단 결과와 근거를 먼저 보여 줘. 그다음 프로젝트에 필요한 Skills, Agents를 카테고리별로 추천해줘:
 프로젝트관리 / 파이프라인 / 품질검증 / 분석진단 / 코드생성 / 문서릴리스 / 에이전트
 각각 이름, 설명, 사용 상황, 워크플로우 3~5단계를 포함해서.
 
@@ -262,13 +296,14 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - 위 레퍼런스 4개는 모두 맨 위에 `inclusion: manual` frontmatter를 넣어 항상 로드되지 않게 할 것 (채팅에서 #파일명으로 첨부)
 - 메타 스킬 3개: verify-implementation (통합 검증), manage-skills (스킬 유지보수 — 수정은 bounded edit + 개선/회귀 케이스 수정 게이트 통과 시에만 수용, 주기 점검 시 PROGRESS.md 스킬 실행 결과 스캔), archive-progress (PROGRESS.md 월별 archive)
 - auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 작업 실행 전 clarify-requirements 게이트 + graphify query 이해 단계 포함, 완료 시 PROGRESS.md 기록(사용 스킬·실행 결과 포함) + PLAN.md 항목 삭제까지 자동 처리
-- 기본 포함 정리 세트: cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트 (모두 safe-cleanup-strategy.md의 5단계 모델 준수 — 자동 삭제 금지, 사용자 승인 후 제거·검증)
-- 기본 포함 엔지니어링 워크플로우 세트: clarify-requirements (실행 전 요구사항 정렬), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
+- 코드 개발형이면 기본 포함 정리 세트: cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트 (모두 safe-cleanup-strategy.md의 5단계 모델 준수 — 자동 삭제 금지, 사용자 승인 후 제거·검증)
+- 코드 개발형이면 기본 포함 엔지니어링 워크플로우 세트: clarify-requirements (실행 전 요구사항 정렬), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
+- 분석·문서형이면 정리 세트와 tdd는 만들지 말고, 앞에서 승인한 대체 세트를 만들기 (clarify-requirements는 그대로, diagnose-bug는 수정 없는 정적판, cleanup-auditor는 읽기 전용판, safe-cleanup-strategy.md는 탐지·분류·보고 3단계만)
 
 완료 후 .kiro/steering/agent-rules.md의 Skills 섹션에 전체 스킬 목록 테이블 추가해줘.
 ````
 
-> **완료!** 이제 `/status`로 현황을 확인하거나, `/auto-work --max-tasks 3`으로 AI 자율 작업을 시작할 수 있습니다.
+> **완료!** 아래 [셋업 확인](#셋업-확인)으로 결과를 점검하세요. 그다음 `/status`로 현황을 보고, 자동 작업은 `/auto-work --max-tasks 1 --interactive`로 한 건씩 확인하며 시작합니다.
 
 <details>
 <summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
@@ -304,11 +339,26 @@ description: 데이터셋 품질을 검증합니다 — 스키마, 분포, 중�
 
 </details>
 
+### 셋업 확인
+
+| 확인 | 방법 | 정상이면 |
+|------|------|---------|
+| steering | 왼쪽 활동 막대의 Kiro 아이콘 > Agent Steering & Skills | product, tech, structure, agent-rules(always)와 참조 문서 4개(manual)가 보임 |
+| 스킬 | 채팅 입력창에 `/` 입력 | 만든 스킬 이름이 슬래시 명령 목록에 보임 |
+| 에이전트 | 채팅 입력창 아래 막대의 에이전트 이름 클릭 | WORKSPACE 아래에 만든 에이전트가 보임 |
+| 작업 파일 | 프로젝트 루트에서 `ls PLAN.md PROGRESS.md BACKLOG.md .kiro/steering .kiro/skills` | 파일과 폴더가 모두 있음 |
+| 첫 실행 | `/status` | PLAN·BACKLOG 집계와 다음 권장 작업이 나옴 |
+| 생성물 검토 | `structure.md`의 폴더 구조, `PLAN.md`의 항목, 스킬 `## 참조` 경로를 직접 읽어 봄 | 실제 프로젝트와 맞음 ([12. 사용 시 주의사항](#12-사용-시-주의사항)) |
+
+하나라도 안 되면 [10. 트러블슈팅](#10-트러블슈팅)을 봅니다.
+
 ---
 
 ## 6. 단계별 가이드
 
 > 각 단계의 결과를 확인하며 세밀하게 진행하는 방법
+
+모든 프롬프트는 같은 채팅 세션에 차례로 붙여 넣습니다. Prompt 1의 `{경로}` 자리에는 기존 업무 문서 경로를 넣고, 없으면 그 줄을 지웁니다. 마지막에 위의 [셋업 확인](#셋업-확인)을 합니다.
 
 ### Prompt 1: 기반 구축 (Phase 1~3)
 
@@ -320,7 +370,7 @@ description: 데이터셋 품질을 검증합니다 — 스키마, 분포, 중�
 2. PLAN.md 생성 — **지금 즉시 진행 가능한** 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[!] 상태 — **[x]는 사용하지 않음, 완료 시 PROGRESS.md로 즉시 이관**). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. 기존 작업 리스트가 있으면 그 ID·완료 기준을 그대로 쓰기
 3. PROGRESS.md 생성 — Active 작업 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.kiro/progress/YYYY-MM.md`)
 4. BACKLOG.md 생성 — 외부 의존성 차단 작업을 [BL-NN] ID로 분리. 각 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section 메타 명시
-5. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 않음). 저장소를 고치지 않는 작업이면 대신 작업 파일을 저장소 밖 워크스페이스 루트에 둬도 됨
+5. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 않음). 단, 워크스페이스 루트가 Git 저장소가 아니면(저장소의 상위 폴더를 열었거나 Git이 아닌 다운로드본) .gitignore는 건드리지 말고 작업 파일을 워크스페이스 루트에 둠
 6. agent-rules.md에 세션 시작 규칙 추가:
    - 세 파일(PLAN/PROGRESS/BACKLOG) 먼저 읽기
    - PROGRESS.md의 당월 이외 entries는 archive 후보로 보고 (자동 이동 금지)
@@ -379,7 +429,11 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 ### Prompt 2: 스킬 설계 (Phase 4)
 
 ````
-먼저 프로젝트 유형(코드 개발형 / 분석·문서형 / 혼합)을 근거와 함께 판단하고, 유형에 맞는 기본 세트로 추천해줘 (상세 프롬프트 Phase 4 유형표).
+먼저 프로젝트 유형을 근거와 함께 판단하고, 유형에 맞는 기본 세트로 추천해줘:
+- 코드 개발형(코드를 고치고 테스트로 검증): 정리 세트(cleanup-deadcode, cleanup-files, refactor-safe, cleanup-auditor) + clarify-requirements, tdd, diagnose-bug
+- 분석·문서형(기존 코드·자료를 읽고 분석서·진단 보고서를 만들며, 분석 대상은 고치지 않음): 정리 세트·tdd 제외. clarify-requirements, diagnose-bug(수정 없는 정적판), cleanup-auditor(읽기 전용판)에 더해 분석 섹션 작성, 문서 근거 검증(인용한 파일·행 확인), 기준선 검사, 읽기 전용 검토 에이전트, 메시지 초안 스킬
+- 혼합: 지금 단계 기준으로 고름
+분석·문서형으로 판단되면 agent-rules.md의 "테스트 필수" 규칙을 "분석 대상은 고치지 않음, 실행하지 못한 확인은 '미실행'과 이유로 적음, 근거는 파일 경로와 행 번호"로 바꿔.
 이 프로젝트에 필요한 Skills과 Agents를 추천해줘.
 카테고리: 프로젝트관리 / 파이프라인 / 품질검증 / 분석진단 / 코드생성 / 문서릴리스 / 에이전트
 각각 이름(kebab-case), 한 줄 설명, 사용 상황, 워크플로우(3~5단계)를 포함해.
@@ -450,13 +504,17 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - .kiro/steering/CONTEXT.md (도메인 용어·개념 사전)
 - 위 레퍼런스 4개는 모두 맨 위에 `inclusion: manual` frontmatter (항상 로드되지 않게)
 
-기본 포함 정리 세트도 함께 생성 (모든 프로젝트 공통):
+코드 개발형이면 기본 포함 정리 세트도 함께 생성:
 - cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트
 - 모두 safe-cleanup-strategy.md의 5단계 모델 준수 (자동 삭제 금지, 승인 후 제거·검증)
 
-기본 포함 엔지니어링 워크플로우 세트도 함께 생성 (모든 프로젝트 공통):
+코드 개발형이면 기본 포함 엔지니어링 워크플로우 세트도 함께 생성:
 - clarify-requirements (실행 전 요구사항 정렬/grilling), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
 - 세 스킬 모두 CONTEXT.md를 참조하여 프로젝트 용어로 소통
+
+분석·문서형이면 정리 세트와 tdd 대신 Prompt 2에서 승인한 대체 세트를 생성:
+- clarify-requirements는 그대로, diagnose-bug는 수정 없는 정적판, cleanup-auditor는 읽기 전용판
+- safe-cleanup-strategy.md는 탐지·분류·보고 3단계만 쓰는 읽기 전용판
 
 완료 후 .kiro/steering/agent-rules.md에 스킬/에이전트 목록 테이블 추가.
 
@@ -545,8 +603,8 @@ PLAN.md에서 작업 선택 → 실행 → 검증 → 기록 → 반복
 - 세션 시작 시 PROGRESS.md의 당월 이외 entries archive 후보 보고
 안전장치: --max-tasks N(기본 3), 실패 시 [!] 표시, 서브에이전트 최대 3개
 
-생성 후 바로 실행해줘:
-/auto-work --max-tasks 2
+생성 후 한 건만 확인하며 실행해줘:
+/auto-work --max-tasks 1 --interactive
 ````
 
 <details>
@@ -626,18 +684,27 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 
 ### 자주 쓰는 명령
 
+셋업이 기본으로 만드는 스킬입니다. 채팅 입력창에 `/`를 치면 목록이 나옵니다.
+
 ```
-/status                   # 현재 프로젝트 상태 + 다음 작업 확인
-/auto-work --max-tasks 3  # AI가 자율적으로 3개 작업 수행
-/validate                 # 품질 검증 실행
-/health-check             # 빠른 상태 점검
+/status                                  # 현재 상태 + 다음 작업 확인
+/auto-work --max-tasks 1 --interactive   # 처음에는 한 건씩 확인하며 자동 작업
+/auto-work --max-tasks 3                 # 익숙해진 뒤 3건까지 연속
+/clarify-requirements {작업 설명}         # 작업 범위·완료 기준이 모호할 때
+/verify-implementation                   # 검증 스킬(verify-*) 전부 실행
 ```
+
+프로젝트에 맞춰 추가로 만든 스킬(예: 데이터 프로젝트의 `/validate-dataset`, `/pipeline`)도 같은 방식으로 실행합니다. 슬래시 명령 뒤에 쓴 텍스트는 스킬에 추가 지시로 전달됩니다.
 
 ### 세션 종료 시
 
+세션 종료 전용 스킬은 기본으로 만들지 않습니다. agent-rules.md 규칙에 따라 작업이 끝날 때마다 PROGRESS.md 기록과 PLAN.md 정리가 이루어집니다. 마지막에 아래처럼 요청해 빠진 기록이 없는지 확인합니다.
+
 ```
-/wrap-up                  # PROGRESS.md에 세션 기록 추가 + PLAN.md의 완료 항목 제거
+오늘 한 작업이 PROGRESS.md에 모두 기록됐는지 확인하고, 끝난 PLAN.md 항목을 정리해줘
 ```
+
+자주 쓰게 되면 `/manage-skills`로 세션 종료 스킬(예: `wrap-up`) 추가를 요청하세요.
 
 ### 코드 변경 후 스킬 유지보수
 
@@ -657,7 +724,15 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 
 ### 작업별 모델 분담 워크플로우 (선택, Phase 9)
 
-계획·구현·피드백 판단은 Opus, 검증은 다른 모델(예: GPT 6.2 Astra)에 맡기는 레시피 `.kiro/workflows/plan-implement-verify.workflow.json`을 실행합니다.
+계획·구현·피드백 판단은 Opus, 검증은 다른 모델(예: GPT 6.2 Astra)에 맡기는 레시피 `.kiro/workflows/plan-implement-verify.workflow.json`을 실행합니다. 빠른 시작·단계별 가이드로는 레시피가 만들어지지 않으므로 먼저 준비합니다.
+
+**준비 (한 번만)**
+1. 레시피 만들기: 상세 프롬프트 Phase 9의 프롬프트를 채팅에 붙여 넣거나, 예시(`examples/bmw-ml-dataset/.kiro/workflows/`)·템플릿(`templates/workflows/`)을 프로젝트 `.kiro/workflows/`에 복사합니다. 분석·문서형은 `doc-section-review`와 `templates/agents/doc-reviewer.md`를 함께 복사합니다
+2. 모델 ID 확인: 채팅에서 `/model`을 열어 레시피의 `modelId` 값이 목록에 있는지 봅니다. 없으면 그 단계의 `modelId`를 목록에 있는 값으로 바꿉니다
+3. 검사: 채팅에 "`.kiro/workflows/<레시피>.workflow.json`을 validate_workflow로 검사하고 실행은 하지 마"라고 요청해 오류가 없는지 봅니다
+4. Kiro 설정에서 워크플로우 기능이 켜져 있어야 하고, 워크스페이스를 신뢰(trust)해야 레시피가 로드됩니다
+
+**실행**
 
 ```
 # IDE 채팅
@@ -681,7 +756,7 @@ steering(always) 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기
     ▼
 /status (현황 확인)
     │
-    ├── 수동 작업 ──→ 직접 코딩 ──→ 테스트 ──→ /wrap-up
+    ├── 수동 작업 ──→ 직접 코딩 ──→ 테스트 ──→ PROGRESS 기록 확인
     │
     └── 자동 작업 ──→ /auto-work --max-tasks N
                           │
@@ -692,7 +767,7 @@ steering(always) 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기
                           └── 반복 (N회까지)
                                │
                                ▼
-                          /wrap-up (세션 종료) + /archive-progress (필요 시 월별 분할)
+                          세션 종료: PROGRESS 기록 확인 + /archive-progress (월이 바뀌었을 때)
 ```
 
 ---
@@ -727,20 +802,18 @@ your-project/
     │
     ├── skills/                        # 커스텀 스킬 (메인 대화에 지식 주입)
     │   ├── status/SKILL.md            # 프로젝트 현황
-    │   ├── validate/SKILL.md          # 품질 검증
-    │   ├── health-check/SKILL.md      # 빠른 점검
     │   ├── auto-work/SKILL.md         # 자율 작업 루프
-    │   ├── wrap-up/SKILL.md           # 세션 종료
     │   ├── verify-implementation/SKILL.md  # 통합 검증 (메타)
     │   ├── manage-skills/SKILL.md          # 스킬 유지보수 (메타)
     │   ├── archive-progress/SKILL.md       # PROGRESS.md 월별 archive (메타)
-    │   ├── cleanup-deadcode/SKILL.md       # 미사용 코드 정리 (기본 포함)
-    │   ├── cleanup-files/SKILL.md          # 고아 파일·빈 폴더 정리 (기본 포함)
-    │   ├── refactor-safe/SKILL.md          # 동작 보존 리팩토링 (기본 포함)
     │   ├── clarify-requirements/SKILL.md   # 실행 전 요구사항 정렬 (grilling, 기본 포함)
-    │   ├── tdd/SKILL.md                    # 테스트 선행 Red-Green-Refactor (기본 포함)
-    │   ├── diagnose-bug/SKILL.md           # 버그 근본원인 진단 (기본 포함)
-    │   └── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
+    │   ├── diagnose-bug/SKILL.md           # 버그 근본원인 진단 (기본 포함, 분석·문서형은 정적판)
+    │   ├── cleanup-deadcode/SKILL.md       # 미사용 코드 정리 (코드 개발형)
+    │   ├── cleanup-files/SKILL.md          # 고아 파일·빈 폴더 정리 (코드 개발형)
+    │   ├── refactor-safe/SKILL.md          # 동작 보존 리팩토링 (코드 개발형)
+    │   ├── tdd/SKILL.md                    # 테스트 선행 Red-Green-Refactor (코드 개발형)
+    │   ├── verify-baseline-integrity/      # 기준선 검사 (선택: Git 없는 폴더·분석 기준 고정)
+    │   └── {프로젝트별 스킬들}/SKILL.md    # Phase 4에서 추천받아 승인한 스킬들
     │
     ├── agents/                        # 에이전트 (서브에이전트로 별도 컨텍스트에서 자율 실행)
     │   ├── cleanup-auditor.md         # 죽은 코드·기술부채 감사 (기본 포함)
@@ -788,6 +861,24 @@ head -3 .kiro/steering/agent-rules.md
 - 폴더명과 frontmatter `name`이 같은지, `name`이 소문자·숫자·하이픈만 쓰는지 확인
 - `description`에 실제 요청에서 쓰는 키워드가 들어 있는지 확인 (자동 활성화는 description 매칭으로만 동작)
 - 슬래시 명령 뒤 인자가 반영되지 않으면, 본문에 `$ARGUMENTS`가 남아 있지 않은지 확인 (Kiro IDE는 치환하지 않음)
+
+### "프롬프트를 넣었는데 파일이 만들어지지 않는다"
+
+- 채팅 입력창 아래 막대의 에이전트 이름을 확인합니다. **Plan** 에이전트는 읽기 전용이라 파일을 만들지 않습니다. "Default"로 바꾸고 다시 붙여 넣습니다
+- Spec·Bug Fix·Quick Spec 에이전트로 시작했다면 requirements/design 문서부터 만들려고 합니다. 새 세션을 열어 워크플로우 에이전트를 고르지 말고 채팅창에 바로 붙여 넣습니다
+- 파일 쓰기 권한을 묻는 창이 뜨면 허용해야 진행됩니다
+
+### "/로 시작하는 명령이 없다고 나온다"
+
+- 이 가이드가 기본으로 만드는 스킬만 있습니다 ([8. 셋업 후 일상 워크플로우](#8-셋업-후-일상-워크플로우)의 자주 쓰는 명령). 예시 프로젝트의 `/validate-dataset` 같은 스킬은 그 프로젝트용이라 자동으로 생기지 않습니다
+- 만들었는데 안 보이면 아래 "스킬이 /목록에 안 보이거나" 항목을 봅니다
+
+### "워크플로우 레시피를 실행할 수 없다"
+
+- 레시피 파일이 프로젝트 `.kiro/workflows/`에 있는지, 파일 이름이 `*.workflow.json`인지 확인합니다
+- Kiro 설정에서 워크플로우 기능이 켜져 있는지, 워크스페이스를 신뢰(trust)했는지 확인합니다
+- `validate_workflow` 검사에서 모델 ID 경고가 나오면 `/model` 목록에 있는 ID로 바꿉니다. 없는 ID는 검사를 통과해도 그 단계에서 실패합니다
+- 레시피가 커스텀 에이전트(예: `doc-reviewer`)를 쓰면 `.kiro/agents/`에 그 파일이 있어야 합니다
 
 ### "스킬이 너무 많이 생성되었다"
 
