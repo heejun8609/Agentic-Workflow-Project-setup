@@ -1,0 +1,22 @@
+# templates/
+
+`KIRO_PROJECT_SETUP_PROMPT.md`에서 가리키는 범용 템플릿입니다. 프로젝트의 `.kiro/` 아래 같은 경로로 복사한 뒤 `{…}` 자리를 프로젝트 값으로 바꿔 씁니다.
+
+| 템플릿 | 복사할 위치 | 관련 Phase | 쓰는 경우 |
+|--------|------------|-----------|----------|
+| `skills/verify-baseline-integrity/` | `.kiro/skills/verify-baseline-integrity/` | Phase 7 (4번) | Git이 아닌 작업 폴더, 특정 시점 소스를 기준으로 행 번호를 인용하는 분석 작업 |
+| `agents/doc-reviewer.md` | `.kiro/agents/doc-reviewer.md` | Phase 4 분석·문서형, Phase 9 변형 | 분석 문서를 소스와 대조해 독립 검토 (읽기 전용) |
+| `workflows/doc-section-review.workflow.json` | `.kiro/workflows/doc-section-review.workflow.json` | Phase 9 변형 | 분석서 섹션을 작성 → 다른 모델로 검증 → 판단·반영 |
+
+## 사용 순서
+
+1. 복사 후 `{…}` 자리를 바꾸고, 스킬·에이전트의 `## 참조` 경로가 실제로 있는지 `ls`로 확인합니다
+2. 기준선 스킬은 처음 한 번 `baseline.py create`로 manifest를 만듭니다 (사용자 승인 후)
+3. 레시피의 `modelId`를 `/model`로 확인한 값으로 바꾸고, Kiro 채팅에서 `validate_workflow`로 검사합니다
+4. 레시피는 `doc-reviewer` 에이전트를 검증 단계에 씁니다. 에이전트를 먼저 복사해야 합니다
+
+## 주의
+
+- `baseline.py`는 표준 라이브러리만 씁니다 (Python 3.9+). 실행 환경이 갖춰지지 않은 PC에서도 돕니다
+- `doc-reviewer`의 `tools`에 `shell`이 있으면 리다이렉트로 파일을 쓸 수는 있습니다. 삭제·이동 명령은 `deny`로 막고, 나머지는 프롬프트 규칙으로 막습니다. 완전히 막으려면 `tools: ["read"]`만 둡니다 (검사 스크립트는 실행 불가)
+- 레시피의 기본 모델(`claude-opus-5.5`, `gpt-6.2-astra`)은 예시입니다. GPT 6.2 Astra는 Kiro Enterprise Preview 모델이라 접근이 제한되고 비용 배수가 큽니다 (Phase 9 핵심 원칙 참고)

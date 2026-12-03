@@ -34,6 +34,12 @@
 
 ```
 이 프로젝트를 분석하여 Kiro steering 파일 4개를 `.kiro/steering/`에 생성해줘.
+
+먼저 읽을 기존 업무 문서 (있으면): {기존 업무 문서 경로 — 작업 리스트, WBS, 회의록, 이전 분석·진행 결과. 없으면 이 줄을 지운다}
+- 코드보다 이 문서들을 먼저 읽고 프로젝트 목표·용어·현재 업무를 파악해
+- steering에는 문서 내용을 복사하지 말고 경로와 역할만 적어 (원본이 바뀌면 복사본과 어긋남)
+- 날짜·담당자·작업 ID는 문서에 있는 값만 쓰고, 없는 값은 추측하지 마
+
 모든 파일 맨 위에 아래 frontmatter를 넣어 항상 로드되게 해:
 ---
 inclusion: always
@@ -42,9 +48,11 @@ inclusion: always
 1. **product.md**
    - Project Overview: {프로젝트 목표 한두 줄 설명}
    - Core Concepts: 프로젝트의 핵심 개념, 용어, 도메인 지식 정리
+   - 현재 업무: 진행 중인 작업과 원본 문서 위치 (기존 업무 문서가 있을 때)
 2. **tech.md**
    - Tech Stack: 핵심 기술 스택
    - Running Commands: 빌드, 테스트, 린트, 실행 등 주요 명령어 목록
+   - 실행 환경 현황: 이 PC에서 실제로 실행할 수 있는지 (언어 버전, 설정 파일, 자격 증명 유무). 실행할 수 없으면 그렇게 적고, 명령어는 "미실행"으로 표시
 3. **structure.md**
    - Folder Structure: 현재 디렉토리를 탐색하여 주요 폴더/파일 트리를 작성
 4. **agent-rules.md**
@@ -77,6 +85,8 @@ inclusion: always
 - 프로젝트 구조가 변경되면 `structure.md`도 반드시 동기화
 - always steering이 길면 매 대화마다 토큰 낭비 → 핵심만 간결하게, 상세 내용은 `inclusion: manual` steering(Phase 6)이나 스킬 하위 `references/`로 분리
 - 다른 AI 도구와 같은 규칙을 공유하려면 steering 대신 루트 `AGENTS.md`를 써도 된다 (Kiro가 항상 포함하지만 inclusion 모드는 지원하지 않음)
+- 기존 업무 문서가 있으면 steering은 그 문서를 가리키는 색인 역할만 한다. 두 곳에서 같은 내용을 관리하면 한쪽만 고쳐져 어긋난다
+- 코드를 고치지 않는 분석·문서형 프로젝트면 `agent-rules.md`의 AI Instructions를 Phase 4 "프로젝트 유형 판단"에 맞게 바꾼다 (테스트 PASS 규칙 → 분석 대상 수정 금지, 확인 수준 표기)
 
 ---
 
@@ -87,6 +97,9 @@ inclusion: always
 
 ### PLAN.md
 - 프로젝트를 분석하여 **지금 즉시 진행 가능한** 작업만 TODO 체크리스트로 작성
+- Phase 1의 기존 업무 문서에 작업 리스트가 있으면 코드 분석 대신 그 리스트를 원본으로 삼는다: 작업 ID·완료 기준을 그대로 쓰고, PLAN 상단에 원본 경로를 적는다
+- PLAN.md는 에이전트가 처리할 작업 큐다. 일정·담당의 원본은 업무 문서이며, 둘이 어긋나면 원본을 따르고 사용자에게 알린다
+- 사람이 해야 하는 일(발송, 제출, 승인, 설치)은 에이전트가 할 수 있는 부분("초안 준비")까지만 PLAN에 두고, 회신·결정 대기는 BACKLOG로 보낸다
 - 우선순위(P0/P1/P2)와 의존 관계를 명시
 - 상태 표기: [ ] 대기, [~] 진행중(담당자 표기), [!] 블로커 — **완료 항목은 PLAN.md에 남기지 않고 즉시 제거**
 - 완료 이력은 PROGRESS.md가 단일 출처(Single Source of Truth)이며, PLAN.md는 항상 미완료 작업만 보여줌
@@ -126,6 +139,7 @@ inclusion: always
 - BACKLOG.md 항목을 임의로 PLAN.md로 옮기지 말 것 — Unblock trigger 충족 증거가 필요함
 - 다른 에이전트가 [~] 상태인 작업은 가져가지 말 것
 - 같은 파일을 동시에 수정하지 말 것
+- PLAN.md와 원본 업무 문서의 일정·담당이 어긋나면 원본을 따르고 사용자에게 알릴 것 (기존 업무 문서가 있을 때)
 ```
 
 ### 핵심 원칙
@@ -165,11 +179,61 @@ graphify-out/
 > `.kiro/steering/`·`.kiro/skills/`·`.kiro/agents/`는 커밋하고 PLAN.md/PROGRESS.md/BACKLOG.md/`.kiro/progress/`만 제외하는 전략도 가능.
 > (Kiro 문서도 팀이 같은 워크플로우를 쓰도록 `.kiro/skills/`를 버전 관리하라고 권장한다.)
 
+### 선택지: AI 작업 파일을 저장소 밖에 두기
+
+저장소를 고치지 않는 작업(분석·감사)이거나, 저장소 사본이 Git 작업 폴더가 아닌 다운로드본이면 `.gitignore`를 바꾸지 않는 방법이 낫다.
+
+```
+your-workspace/            ← Kiro에서 여는 폴더 (워크스페이스 루트)
+├── .kiro/                 ← steering, skills, agents, progress
+├── PLAN.md  PROGRESS.md  BACKLOG.md
+└── your-repo/             ← 저장소 사본 (수정 없음)
+```
+
+- Kiro는 열린 폴더(워크스페이스 루트)의 `.kiro/`를 읽으므로, 저장소의 **상위 폴더**를 열면 작업 파일을 저장소 안에 둘 필요가 없다
+- 저장소 안에 둬야 하면 `.gitignore` 대신 `.git/info/exclude`에 같은 패턴을 넣는다. 이 파일은 커밋되지 않아 공유 파일 변경이 생기지 않는다
+- `structure.md`에는 워크스페이스 루트 기준 구조를 적고, 각 저장소 사본이 Git 작업 폴더인지 함께 적는다 (Git이 아니면 Phase 7의 기준선 검사를 쓴다)
+
 ---
 
 ## Phase 4: 스킬/에이전트 설계
 
+### 먼저: 프로젝트 유형 판단
+
+Part C(정리 세트)와 Part D(엔지니어링 세트)는 코드를 고치고 테스트로 검증하는 프로젝트를 전제로 한다.
+기존 코드·자료를 읽고 문서를 만드는 일이 중심이면 기본 세트를 바꾼다.
+
+| 유형 | 판단 기준 | 기본 세트 |
+|------|----------|----------|
+| 코드 개발형 | 코드를 고치고 테스트·빌드로 검증한다 | Part C 정리 세트 + Part D 엔지니어링 세트 그대로 |
+| 분석·문서형 | 기존 코드·자료를 읽고 분석서, 대응표, 진단 보고서를 만든다. 분석 대상은 고치지 않는다 (예: 인수인계 코드 분석, 품질 진단, 감사) | 아래 "분석·문서형 대체 세트" |
+| 혼합 | 단계에 따라 바뀐다 (예: 분석 → 리팩토링) | 지금 단계 기준으로 고르고, 단계가 바뀌면 `manage-skills`로 다시 고른다 |
+
+**분석·문서형 대체 세트**
+
+| 코드 개발형 기본 | 분석·문서형 | 이유 |
+|-----------------|------------|------|
+| `cleanup-deadcode`, `cleanup-files`, `refactor-safe` | 만들지 않음. `cleanup-auditor`만 읽기 전용판(개선 후보 보고)으로 | 분석 대상 수정 금지와 충돌 |
+| `tdd` | 만들지 않음 | 구현 단계가 아님 |
+| `diagnose-bug` | 정적판: 호출 경로·근거 행·재현 조건을 추적하고 수정 제안만 | 원인 진단은 필요하지만 수정은 담당자 몫 |
+| (없음) | 분석 섹션 작성 스킬: 대상 파일을 읽고 입출력·설정 키·흐름·근거 행을 표로 | 주 산출물 |
+| (없음) | 문서 검증 스킬 `verify-*`: 인용한 `파일 + 행`이 실제로 있고 주장과 맞는지, 확인 수준 표기, 비밀정보 | 분석서의 근거가 맞는지가 품질 기준 |
+| (없음) | 기준선 검사 스킬 `verify-baseline-integrity` (Phase 7) | 분석 대상이 바뀌면 행 번호 근거가 무너짐 |
+| (없음) | 읽기 전용 독립 검토 에이전트 | 작성자와 다른 컨텍스트에서 소스와 대조 |
+| (없음) | 메시지 초안 스킬 (발송 안 함) | 분석 결과를 담당자 요청으로 넘김 |
+
+분석·문서형이면 Phase 1의 `agent-rules.md` AI Instructions도 바꾼다:
+- "코드 변경 후 테스트 PASS 확인" → "분석 대상 소스를 고치지 않는다. 실행하지 못한 확인은 PASS라고 쓰지 않고 '미실행'과 이유를 적는다"
+- 확인 수준을 나눠 쓴다: 정적 확인(읽어서 확인) / 실행 확인 / 미측정 / 미확인 / (추정)
+- 근거는 `파일 경로 + 행 번호`로 붙인다
+- 비밀정보(설정 파일, 토큰) 값은 열거나 기록하지 않는다
+- 담당자에게 보내는 메시지는 초안만 쓴다
+- 비용·외부 호출이 생기는 실행은 사용자 승인 후에만 한다
+
 ```
+먼저 이 프로젝트의 유형(코드 개발형 / 분석·문서형 / 혼합)을 근거와 함께 판단하고,
+유형에 맞는 기본 세트(Phase 4 유형표)를 기준으로 추천해줘.
+
 이 프로젝트를 분석하여 필요한 Skills와 Agents 아이디어를 추천해줘.
 
 ### 스킬 (Skills) — `.kiro/skills/`
@@ -508,9 +572,10 @@ description은 Kiro가 자동 위임 여부를 결정하는 핵심이다.
 
 ---
 
-## Part C: 기본 포함 정리 세트 (모든 프로젝트 공통 생성)
+## Part C: 기본 포함 정리 세트 (코드 개발형 기본 생성)
 
-프로젝트 종류와 무관하게 아래 3개 스킬 + 1개 에이전트를 **기본으로 생성**한다.
+코드 개발형 프로젝트에는 아래 3개 스킬 + 1개 에이전트를 **기본으로 생성**한다.
+분석·문서형은 Phase 4의 대체 세트를 따른다 (`cleanup-auditor`만 읽기 전용판으로 만들고, 5단계 중 1~3단계만 쓴다).
 모두 `.kiro/steering/safe-cleanup-strategy.md`(Phase 6에서 생성)의 5단계 안전 모델을 따른다.
 
 ### 기본 스킬 (`.kiro/skills/`)
@@ -545,9 +610,10 @@ description은 Kiro가 자동 위임 여부를 결정하는 핵심이다.
 
 ---
 
-## Part D: 기본 포함 엔지니어링 워크플로우 세트 (모든 프로젝트 공통 생성)
+## Part D: 기본 포함 엔지니어링 워크플로우 세트 (코드 개발형 기본 생성)
 
 AI 코딩의 대표적 실패 모드(요구사항 오정렬 · 피드백 루프 부재)를 막기 위해, 아래 3개 스킬을 **기본으로 생성**한다.
+분석·문서형은 `clarify-requirements`만 그대로 두고, `tdd`는 빼고, `diagnose-bug`는 정적판(수정 없이 원인 추적·수정 제안)으로 만든다.
 (mattpocock/skills의 grilling · TDD · bug-diagnosis 패턴을 이 패키지의 한국어 품질 기준 포맷으로 재작성한 것 — 스킬 파일을 그대로 복사하지 않고 패턴만 내재화한다.)
 
 | 스킬 | 카테고리 | 역할 | PASS/FAIL 기준 |
@@ -592,6 +658,11 @@ AI 코딩의 대표적 실패 모드(요구사항 오정렬 · 피드백 루프 
 - manual steering은 스킬·에이전트가 경로로 읽고, 사용자는 채팅에서 `#파일명`(예: `#CONTEXT`)으로 첨부한다
 - (선택) CONTEXT.md처럼 관련 요청에 자동으로 붙이고 싶은 문서는 `inclusion: auto` + `name` + `description`으로 바꿀 수 있다
 
+### 분석·문서형 프로젝트
+- `safe-cleanup-strategy.md`는 1~3단계(탐지·분류·보고)만 쓰는 읽기 전용판으로 만든다
+- `project-conventions.md`에는 코딩 컨벤션 대신 분석 문서 저장 위치, 근거 표기 형식(`파일 + 행`), 확인 수준 표기, 문체를 적는다
+- 용어집이나 코드 정의서가 이미 있으면 `CONTEXT.md`는 내용을 복사하지 말고 그 문서를 가리키고, 분석 중에 새로 생긴 용어만 담는다
+
 ### 규칙
 - 스킬/에이전트의 `## 참조` 테이블에서 이 레퍼런스 문서를 참조
 - 레퍼런스 문서가 변경되면 참조하는 스킬/에이전트도 함께 업데이트
@@ -603,7 +674,7 @@ AI 코딩의 대표적 실패 모드(요구사항 오정렬 · 피드백 루프 
 ## Phase 7: 검증 및 유지보수 루프
 
 ```
-스킬/에이전트 시스템의 자기 유지보수를 위한 3개의 메타 스킬을 생성해줘:
+스킬/에이전트 시스템의 자기 유지보수를 위한 3개의 메타 스킬을 생성해줘 (4번은 해당할 때만):
 
 ### 1. verify-implementation (통합 검증 오케스트레이터)
 - 프로젝트에 등록된 모든 `verify-*` 스킬을 순차 실행
@@ -613,7 +684,7 @@ AI 코딩의 대표적 실패 모드(요구사항 오정렬 · 피드백 루프 
 - 수정 후 재검증으로 Before/After 비교
 
 ### 2. manage-skills (스킬/에이전트 유지보수)
-- 현재 세션의 git 변경사항을 분석
+- 현재 세션의 git 변경사항을 분석 (Git 작업 폴더가 아니면 4번의 기준선 manifest 비교와 파일 수정 시각 `find <폴더> -newermt <날짜>`로 대체)
 - 변경된 파일이 기존 스킬(`.kiro/skills/`) 및 에이전트(`.kiro/agents/`)의
   커버리지에 포함되는지 매핑
 - 커버되지 않는 변경 → 기존 스킬/에이전트 UPDATE 또는 새로 CREATE 제안 (CREATE 전 기존 항목과 중복 검토 필수)
@@ -645,6 +716,15 @@ AI 코딩의 대표적 실패 모드(요구사항 오정렬 · 피드백 루프 
 - 자동 실행 금지 — 항상 이동 대상 목록을 사용자에게 보여주고 승인 후 실행
 - 옵션 `--dry-run`: 이동 대상만 보고하고 실제 이동은 하지 않음
 - 옵션 `--month YYYY-MM`: 특정 월만 archive (테스트/수동 보정용)
+
+### 4. verify-baseline-integrity (선택: 분석 기준 고정 / Git 없는 작업 폴더)
+분석·문서형처럼 특정 시점의 소스를 기준으로 행 번호를 인용하거나, 작업 폴더가 Git이 아닌 다운로드본일 때 만든다.
+- 기준 폴더의 모든 파일에 대해 Git blob hash(`git hash-object`와 같은 값)를 계산해 manifest(`.kiro/baseline/<이름>.sha1`)로 저장
+- 검사: 현재 해시와 비교해 CHANGED / MISSING / ADDED가 하나라도 있으면 FAIL
+- FAIL이면 파일을 되돌리거나 manifest를 다시 만들지 말고 보고만 한다. 새 기준 manifest는 사용자 승인 후에만 만든다
+- 실행 시점: 세션 시작, 분석서 작성 전, 제출 전 (verify-implementation이 함께 실행)
+- 스크립트는 표준 라이브러리만 쓴다 (실행 환경이 갖춰지지 않은 PC에서도 돌아야 함). 템플릿: `templates/skills/verify-baseline-integrity/`
+- 기준 커밋을 아는 경우, 처음 만들 때 한 파일 이상을 `git hash-object` 값과 대조해 manifest가 그 커밋과 같은지 확인한다
 
 ### 피드백 반영 경로 (revfactory/harness 진화 메커니즘)
 
@@ -771,20 +851,68 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
   - 비용 배수 7.2x (272K 토큰 초과 요청은 14.4x). Opus 5.5는 2.0x이므로 검증 단계에는 diff만 넘긴다
   - 접근 권한이 없으면 verify 단계의 `modelId`만 다른 모델로 바꾼다. 구현 모델과 다른 제공사의 모델을 고르면 검증 관점이 겹치지 않는다
 
+### 변형: 문서 검토형 (분석·문서형 프로젝트)
+
+코드 대신 분석서 섹션을 만들 때는 구현 단계를 "섹션 작성"으로, 검증 단계를 "근거 대조 검토"로 바꾸고, 마지막에 확정본 반영 단계를 둔다.
+
+```
+`.kiro/workflows/doc-section-review.workflow.json` 워크플로우 레시피를 만들어줘.
+
+- inputs: task (prompt — 쓸 섹션과 범위), doc_path (string — 반영할 분석서 경로)
+- 산출물 디렉토리: .kiro/workflow-output/ (작업 중 사본)
+- 검증 단계용 읽기 전용 에이전트 .kiro/agents/doc-reviewer.md가 없으면 먼저 만들어 (tools: ["read", "shell"], 삭제·이동·설치 명령 deny)
+
+단계:
+1. plan — agent: wf-planner, modelId: {계획 모델 ID}
+   - 문서·소스 수정 없이 plan.md 작성: 읽을 파일과 행 범위, 답할 질문(완료 기준), 실행해야만 알 수 있어 "미측정"으로 둘 항목
+   - 기준선 검사 스킬이 있으면 먼저 실행하고, FAIL이면 send_message severity error로 중단
+   - artifacts: plan
+2. draft — agent: wf-coder, modelId: {작성 모델 ID}
+   - section.md에 초안 작성. 분석 대상은 읽기만 하고, 주장마다 `파일 행` 근거와 확인 수준 표시
+   - 문서 검증 스킬(verify-*)이 있으면 실행해 FAIL을 고침
+   - artifacts: section
+3. review-loop — type: repeat, maxIterations: 3, onMaxIterations: pause
+   - stopCondition: fileCheck .kiro/workflow-output/triage.json 의 done == true
+   3-1. verify — agent: doc-reviewer, modelId: {검증 모델 ID}
+        - 파일 수정 금지. 숫자·결함 주장부터 소스 행과 대조
+        - 결과는 파일로 쓰지 말고 최종 응답 JSON 하나로:
+          {verdict, findings: [{id, severity, location, issue, evidence, suggestion}], checked_claims}
+        - 이전 회차 triage.md에서 REJECT된 지적은 새 근거가 없으면 다시 내지 않음
+   3-2. triage — agent: wf-coder, modelId: {판단 모델 ID}
+        - {{verify.output}}의 지적마다 소스 행을 직접 읽고 ACCEPT / REJECT / DEFER
+        - ACCEPT만 section.md에 반영하고 문서 검증 재실행
+        - triage.md에 회차별 판정 표 누적, triage.json({accepted, rejected, deferred, checkPassed, done}) 덮어쓰기
+          done = (accepted == 0 && checkPassed). 검토 결과가 JSON으로 읽히지 않으면 done = false
+4. finalize — agent: wf-coder, modelId: {판단 모델 ID}
+   - section.md를 {{doc_path}}의 같은 제목 섹션에 교체하거나 끝에 추가 (다른 섹션은 건드리지 않음)
+   - PROGRESS.md에 기록(회차별 판정 수, DEFER 항목)하고 PLAN.md 해당 줄 삭제
+
+만든 뒤 validate_workflow로 검사하고 오류와 경고를 모두 보고해. 실행은 하지 마.
+```
+
+| 코드형 레시피와 다른 점 | 이유 |
+|------------------------|------|
+| 검증을 읽기 전용 커스텀 에이전트에 맡긴다 | 검증자가 문서나 소스를 고치지 못하게 설정으로 막음. 단 `shell`이 있으면 리다이렉트로 파일을 쓸 수는 있으므로 프롬프트 규칙도 함께 둔다. 완전히 막으려면 `tools: ["read"]`만 준다 (검사 스크립트는 실행 불가) |
+| 검증 결과를 파일 대신 응답 JSON으로 넘긴다 (`{{verify.output}}`) | 읽기 전용 에이전트는 결과 파일을 쓰지 않음. 단계는 응답을 마치면 끝나므로 send_message가 없어도 됨 |
+| 판단 기준이 "테스트 PASS"가 아니라 "근거 행이 주장과 맞는가" | 실행 환경이 없어도 판단할 수 있음 |
+| finalize 단계에서 확정본에 반영 | 작업 중 사본(`.kiro/workflow-output/`)과 제출 문서를 분리 |
+
+> 템플릿: [`templates/workflows/doc-section-review.workflow.json`](templates/workflows/doc-section-review.workflow.json), 검토 에이전트 [`templates/agents/doc-reviewer.md`](templates/agents/doc-reviewer.md)
+
 ---
 
 ## 전체 실행 순서 요약
 
 ```
-Phase 1 → steering 생성: product / tech / structure / agent-rules (프로젝트 기반)
-Phase 2 → PLAN.md + PROGRESS.md + BACKLOG.md 생성 (진행 관리 + 의존성 분리)
-Phase 3 → .gitignore 설정 (핵심 파일 보호)
-Phase 4 → 스킬/에이전트 아이디어 도출 (설계)
+Phase 1 → steering 생성: product / tech / structure / agent-rules (기존 업무 문서가 있으면 먼저 읽고 경로로 연결)
+Phase 2 → PLAN.md + PROGRESS.md + BACKLOG.md 생성 (작업 리스트가 있으면 그것을 원본으로)
+Phase 3 → .gitignore 설정, 또는 작업 파일을 저장소 밖 워크스페이스 루트에 두기
+Phase 4 → 프로젝트 유형 판단(코드 개발형 / 분석·문서형 / 혼합) → 스킬/에이전트 설계
 Phase 5 → 스킬(.kiro/skills/) + 에이전트(.kiro/agents/) 생성 (구현 + 기본 포함 정리 세트 + 엔지니어링 워크플로우 세트: clarify-requirements/tdd/diagnose-bug)
 Phase 6 → 레퍼런스 문서 구성 (공유 지식 + safe-cleanup-strategy.md + CONTEXT.md 도메인 용어집)
-Phase 7 → 검증/유지보수 메타 스킬 생성 (자기 유지)
+Phase 7 → 검증/유지보수 메타 스킬 생성 (자기 유지 + 선택: Git 없는 폴더·분석 기준 고정용 기준선 검사)
 Phase 8 → 자율 워크플로우 실행 (자동화)
-Phase 9 → (선택) 작업별 모델 분담 워크플로우 레시피 (.kiro/workflows/: 계획·구현·판단 / 검증 모델 분리)
+Phase 9 → (선택) 작업별 모델 분담 워크플로우 레시피 (.kiro/workflows/: 코드형 plan-implement-verify / 문서 검토형 doc-section-review)
 ```
 
 ---

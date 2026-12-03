@@ -150,9 +150,13 @@ kiro-cli chat
 ## 프로젝트 목표
 {한 줄 설명 — 예: "Next.js + Supabase 기반 할일 관리 앱", "Python FastAPI 백엔드 서비스", "Flutter 모바일 앱"}
 
+## 기존 업무 문서 (있으면)
+{경로 — 작업 리스트, WBS, 회의록, 이전 분석 결과. 없으면 이 절을 지운다}
+
 ## 단계
 
 ### 1. 프로젝트 분석 → steering 생성
+기존 업무 문서가 있으면 코드보다 먼저 읽고, steering에는 내용을 복사하지 말고 경로와 역할만 적어.
 프로젝트를 탐색하여 `.kiro/steering/`에 아래 4개 파일을 생성해 (모두 맨 위에 `inclusion: always` frontmatter):
 - product.md: Project Overview, Core Concepts
 - tech.md: Tech Stack, Running Commands
@@ -160,7 +164,7 @@ kiro-cli chat
 - agent-rules.md: AI Instructions (파일을 읽은 후 수정, 테스트 필수, 커밋 금지, 서브에이전트 최대 3개) + Custom Skills & Agents 섹션 (빈 테이블로)
 
 ### 2. PLAN.md + PROGRESS.md + BACKLOG.md 생성
-- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**
+- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**. 기존 작업 리스트가 있으면 그 작업 ID·완료 기준을 그대로 쓰고 원본 경로를 상단에 적기
 - PROGRESS.md: Active 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.kiro/progress/YYYY-MM.md`)
 - BACKLOG.md: 외부 의존성 차단 작업 ([BL-NN] ID, Blocker / Unblock trigger / Owner / Linked PLAN section 메타 필수)
 - agent-rules.md에 추가 규칙:
@@ -169,8 +173,10 @@ kiro-cli chat
   - 작업 완료 시 PROGRESS.md 기록 후 PLAN.md에서 해당 줄 즉시 삭제 ([x]로 남기지 않음)
 
 ### 3. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 말 것 — .kiro/settings/ 등 다른 Kiro 설정까지 빠짐)
+(저장소를 고치지 않는 작업이거나 저장소 사본이 Git이 아니면, 대신 작업 파일을 저장소 밖 워크스페이스 루트에 둬도 됨 — 상세 프롬프트 Phase 3)
 
 ### 4. 스킬/에이전트 추천
+먼저 프로젝트 유형(코드 개발형 / 분석·문서형 / 혼합)을 근거와 함께 판단해 (상세 프롬프트 Phase 4 유형표). 분석·문서형이면 정리 세트·tdd 대신 분석 섹션 작성, 문서 근거 검증, 기준선 검사, 읽기 전용 검토 에이전트로 추천해.
 프로젝트에 필요한 Skills, Agents를 카테고리별로 추천해줘:
 프로젝트관리 / 파이프라인 / 품질검증 / 분석진단 / 코드생성 / 문서릴리스 / 에이전트
 각각 이름, 설명, 사용 상황, 워크플로우 3~5단계를 포함해서.
@@ -309,11 +315,12 @@ description: 데이터셋 품질을 검증합니다 — 스키마, 분포, 중�
 ````
 이 프로젝트를 분석하여 AI 에이전트 작업 환경을 구축해줘:
 
-1. `.kiro/steering/`에 steering 4개 생성 (모두 `inclusion: always`) — product.md(Project Overview, Core Concepts), tech.md(Tech Stack, Running Commands), structure.md(Folder Structure), agent-rules.md(AI Instructions)
-2. PLAN.md 생성 — **지금 즉시 진행 가능한** 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[!] 상태 — **[x]는 사용하지 않음, 완료 시 PROGRESS.md로 즉시 이관**). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내
+0. (있으면) 기존 업무 문서 먼저 읽기: {경로 — 작업 리스트, WBS, 회의록. 없으면 이 줄을 지운다}. steering에는 내용을 복사하지 말고 경로와 역할만
+1. `.kiro/steering/`에 steering 4개 생성 (모두 `inclusion: always`) — product.md(Project Overview, Core Concepts), tech.md(Tech Stack, Running Commands, 이 PC의 실행 가능 여부), structure.md(Folder Structure), agent-rules.md(AI Instructions)
+2. PLAN.md 생성 — **지금 즉시 진행 가능한** 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[!] 상태 — **[x]는 사용하지 않음, 완료 시 PROGRESS.md로 즉시 이관**). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. 기존 작업 리스트가 있으면 그 ID·완료 기준을 그대로 쓰기
 3. PROGRESS.md 생성 — Active 작업 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.kiro/progress/YYYY-MM.md`)
 4. BACKLOG.md 생성 — 외부 의존성 차단 작업을 [BL-NN] ID로 분리. 각 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section 메타 명시
-5. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 않음)
+5. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 않음). 저장소를 고치지 않는 작업이면 대신 작업 파일을 저장소 밖 워크스페이스 루트에 둬도 됨
 6. agent-rules.md에 세션 시작 규칙 추가:
    - 세 파일(PLAN/PROGRESS/BACKLOG) 먼저 읽기
    - PROGRESS.md의 당월 이외 entries는 archive 후보로 보고 (자동 이동 금지)
@@ -372,6 +379,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 ### Prompt 2: 스킬 설계 (Phase 4)
 
 ````
+먼저 프로젝트 유형(코드 개발형 / 분석·문서형 / 혼합)을 근거와 함께 판단하고, 유형에 맞는 기본 세트로 추천해줘 (상세 프롬프트 Phase 4 유형표).
 이 프로젝트에 필요한 Skills과 Agents를 추천해줘.
 카테고리: 프로젝트관리 / 파이프라인 / 품질검증 / 분석진단 / 코드생성 / 문서릴리스 / 에이전트
 각각 이름(kebab-case), 한 줄 설명, 사용 상황, 워크플로우(3~5단계)를 포함해.
@@ -583,6 +591,9 @@ PLAN.md 읽기 → P0 미완료 작업 선택 → 실행 → pytest 검증 → �
 | **인프라/DevOps** | "Terraform + Kubernetes 인프라 관리" | plan-infra, apply-check, drift-detect, cost-audit |
 | **라이브러리** | "TypeScript 유틸리티 라이브러리 (npm 패키지)" | test, lint, build, publish, api-doc-gen |
 | **모노레포** | "Turborepo 기반 풀스택 모노레포 (앱 3개 + 공유 패키지)" | workspace-check, dep-graph, affected-test |
+| **분석·문서형** | "인수인계받은 배치 코드 분석서 작성 (코드 수정 없음)" | code-analysis-section, verify-analysis-doc, verify-baseline-integrity, draft-message + 읽기 전용 검토 에이전트 (정리 세트·tdd 제외) |
+
+> **분석·문서형**은 기존 코드·자료를 읽고 분석서·대응표·진단 보고서를 만드는 작업입니다. 상세 프롬프트에서 Phase 1(기존 업무 문서 입력), Phase 3(작업 파일을 저장소 밖에 두기), Phase 4(유형별 대체 세트), Phase 7(기준선 검사), Phase 9(문서 검토형 레시피)와 [`templates/`](templates/)를 함께 보세요.
 
 ### 추가 지시 예시
 
@@ -736,9 +747,12 @@ your-project/
     │   └── {에이전트들}.md
     │
     ├── workflows/                     # (선택, Phase 9) 단계별 모델을 지정한 워크플로우 레시피
-    │   └── plan-implement-verify.workflow.json
-    └── workflow-output/               # (선택) 레시피 실행 산출물 plan/review/triage — 커밋 제외
+    │   └── plan-implement-verify.workflow.json   # 분석·문서형은 doc-section-review.workflow.json
+    ├── workflow-output/               # (선택) 레시피 실행 산출물 plan/review/triage — 커밋 제외
+    └── baseline/                      # (선택, Phase 7) 분석 기준 소스의 해시 manifest — Git 없는 폴더·분석 기준 고정용
 ```
+
+> 분석·문서형이나 저장소 사본이 Git이 아닌 경우, 위 파일들을 저장소 안이 아니라 저장소의 **상위 폴더(Kiro 워크스페이스 루트)**에 둘 수 있습니다 (상세 프롬프트 Phase 3).
 
 ### 각 파일의 역할
 
@@ -883,6 +897,15 @@ P2: 코드 리팩토링
 - 없는 모델 ID는 실행 중에 실패하므로 `/model`과 `validate_workflow`로 먼저 확인하세요.
 - GPT 6.2 Astra는 Kiro Enterprise 대상 Preview 모델이며(접근 제한, US 전용, 출력물 면책 미적용), 비용 배수가 7.2x(272K 토큰 초과 시 14.4x)입니다. 접근이 없으면 검증 단계의 `modelId`만 바꾸면 됩니다.
 
+### Q: 코드를 고치지 않는 분석 작업에도 쓸 수 있나? (예: 인수인계 코드 분석서 작성)
+
+**A:** 네. 상세 프롬프트에 분석·문서형 경로가 있습니다:
+- **Phase 1·2**: 기존 업무 문서(작업 리스트, WBS, 회의록)를 먼저 읽고, PLAN은 기존 작업 리스트를 원본으로 만듭니다. steering에는 문서 내용을 복사하지 않고 경로만 적습니다.
+- **Phase 3**: 저장소를 고치지 않으므로 작업 파일을 저장소 밖 워크스페이스 루트에 둘 수 있습니다.
+- **Phase 4**: 프로젝트 유형을 먼저 판단합니다. 분석·문서형이면 정리 세트·tdd를 빼고 분석 섹션 작성, 문서 근거 검증, 기준선 검사, 읽기 전용 검토 에이전트로 바꿉니다.
+- **Phase 7**: Git이 없거나 분석 기준을 고정해야 하면 해시 manifest로 기준선을 검사합니다 ([`templates/skills/verify-baseline-integrity/`](templates/skills/verify-baseline-integrity/)).
+- **Phase 9 변형**: 섹션 작성 → 읽기 전용 에이전트의 독립 검증 → 판단·반영 레시피 ([`templates/workflows/doc-section-review.workflow.json`](templates/workflows/doc-section-review.workflow.json)).
+
 ### Q: Kiro의 Specs 기능과 PLAN.md는 어떻게 나눠 쓰나?
 
 **A:** 여러 파일에 걸친 기능 개발은 Kiro Spec(`.kiro/specs/{feature}/`의 requirements → design → tasks)으로 진행하고, PLAN.md에는 `Spec: {feature}` 한 줄로 연결하는 것을 권장합니다. `clarify-requirements`는 Spec 없이 처리하는 작은 작업의 실행 전 게이트로 씁니다. 자세한 내용은 `KIRO_PROJECT_SETUP_PROMPT.md`의 Appendix D를 참고하세요.
@@ -974,5 +997,6 @@ P2: 코드 리팩토링
 |------|------|------|
 | 셋업 프롬프트 (Kiro) | `KIRO_PROJECT_SETUP_PROMPT.md` | 8 Phase + 선택 Phase 9 (모델 분담 워크플로우) + Appendix A/B/C/D |
 | 모델 분담 레시피 예시 | `examples/bmw-ml-dataset/.kiro/workflows/plan-implement-verify.workflow.json` | 계획·구현·판단 Opus 5.5 / 검증 GPT 6.2 Astra |
+| 분석·문서형 템플릿 | [`templates/`](templates/) | 기준선 검사 스킬, 읽기 전용 검토 에이전트, 문서 검토형 레시피 |
 | 셋업 프롬프트 (Claude Code 원본) | `main` 브랜치의 `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` | Claude Code용 원본 |
 | 이 사용 설명서 | `README.md` | 실전 사용법 + 복사-붙여넣기 프롬프트 |
