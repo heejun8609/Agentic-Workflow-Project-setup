@@ -2,7 +2,7 @@
 
 > 상태: `[ ]` 대기 | `[~]` 진행중 (담당자) | `[!]` 블로커
 > **PLAN.md = 지금 즉시 진행 가능한 작업** — 외부 의존성 차단 작업은 [BACKLOG.md](BACKLOG.md) 참조
-> **완료 이력**: 당월 = [PROGRESS.md](PROGRESS.md), 과거 월 = `.claude/progress/YYYY-MM.md` (예: `.claude/progress/2025-03.md`)
+> **완료 이력**: 당월 = [PROGRESS.md](PROGRESS.md), 과거 월 = `.kiro/progress/YYYY-MM.md` (예: `.kiro/progress/2025-03.md`)
 > **완료 항목은 PLAN.md에 남기지 않는다** — 완료 즉시 PROGRESS.md로 이관 후 본 파일에서 제거
 
 ## P0 — Critical (이번 스프린트)

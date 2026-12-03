@@ -1,6 +1,8 @@
-# Claude Code Project Setup Guide
+# Kiro Project Setup Guide
 
-> `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` 사용 설명서
+> `KIRO_PROJECT_SETUP_PROMPT.md` 사용 설명서 (Kiro 버전, `kiro` 브랜치)
+>
+> Claude Code용 원본은 `main` 브랜치에 있습니다. 두 버전의 차이는 [FAQ: Claude Code 원본과 무엇이 다른가?](#q-claude-code-원본과-무엇이-다른가)를 참고하세요.
 
 ---
 
@@ -25,17 +27,17 @@
 
 ### 이 가이드는 무엇인가
 
-`CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`는 **어떤 프로젝트에든** Claude Code AI 에이전트 환경을 구축하는 범용 프롬프트 모음입니다. 이 프롬프트를 입력하면 AI가 자동으로:
+`KIRO_PROJECT_SETUP_PROMPT.md`는 **어떤 프로젝트에든** Kiro AI 에이전트 환경을 구축하는 범용 프롬프트 모음입니다. 이 프롬프트를 입력하면 AI가 자동으로:
 
-- 프로젝트를 분석하여 **CLAUDE.md** (AI 지시사항) 생성
+- 프로젝트를 분석하여 **steering 파일**(`.kiro/steering/`, AI 지시사항) 생성
 - **PLAN.md** / **PROGRESS.md** / **BACKLOG.md**로 작업 관리 체계 구축 (의존성 차단 작업은 BACKLOG로 분리, 완료 항목은 PROGRESS로 자동 이관)
-- **PROGRESS.md 월별 archive** (`.claude/progress/YYYY-MM.md`)로 진행 기록이 비대해지지 않게 분할 보관
+- **PROGRESS.md 월별 archive** (`.kiro/progress/YYYY-MM.md`)로 진행 기록이 비대해지지 않게 분할 보관
 - 프로젝트에 맞는 **커스텀 스킬/에이전트** 설계 및 생성
 - **자율 워크플로우**로 AI가 반복 작업을 자동 수행
 
 ### 누가 사용하는가
 
-- Claude Code를 처음 프로젝트에 도입하는 개발자
+- Kiro를 처음 프로젝트에 도입하는 개발자
 - AI 에이전트가 프로젝트 규칙을 지키며 작업하도록 세팅하고 싶은 개발자
 - 반복 작업을 AI에게 위임하고 싶은 개발자
 
@@ -50,14 +52,14 @@
 | **범용성** | 웹, 백엔드, 모바일, 데이터, 인프라 등 어떤 프로젝트에든 동일한 프롬프트로 적용 가능 |
 | **복사-붙여넣기 셋업** | 프롬프트 2~5개를 순서대로 입력하는 것만으로 AI 에이전트 환경이 완성됨 |
 | **세션 간 연속성** | PLAN.md / PROGRESS.md / BACKLOG.md를 통해 AI가 이전 세션의 맥락과 차단 작업을 이어받음. 완료 항목은 PROGRESS로 자동 이관되어 PLAN은 항상 TODO만 유지 |
-| **진행 기록 분할 보관** | PROGRESS.md는 당월 entries만 유지하고, 이전 월은 `.claude/progress/YYYY-MM.md`로 archive — 파일이 비대해지지 않음 |
+| **진행 기록 분할 보관** | PROGRESS.md는 당월 entries만 유지하고, 이전 월은 `.kiro/progress/YYYY-MM.md`로 archive — 파일이 비대해지지 않음 |
 | **스킬/에이전트 분리** | 정형 작업(스킬)과 자율 작업(에이전트)을 명확히 분리하여 예측 가능한 AI 활용 |
 | **품질 기준 내장** | 스킬 생성 시 필수 섹션, PASS/FAIL 기준, 예외사항 등 품질 체크리스트가 강제됨 |
 | **자기 유지보수** | manage-skills / verify-implementation 메타 스킬이 코드 변경에 따라 스킬을 자동 갱신 |
 | **점진적 도입** | 빠른 시작(2 프롬프트)으로 최소 셋업 후, 필요에 따라 스킬을 하나씩 추가 가능 |
 | **요구사항 오정렬 방지** | 기본 포함 `clarify-requirements`(grilling) 스킬이 실행 전 수용 기준을 사용자와 정렬 — 잘못 이해한 채 작업하는 재작업을 차단 (mattpocock/skills 패턴) |
 | **스킬 트리거 정밀도** | 적극적(pushy) description 작성 + should/should-NOT near-miss 트리거 검증으로, 의도한 상황에서만 정확히 발동 (revfactory/harness 패턴) |
-| **피드백 기반 진화** | 피드백 유형→수정 대상 매핑 + CLAUDE.md 변경 이력 테이블로, 스킬/에이전트가 사용할수록 개선되고 퇴행이 방지됨 (revfactory/harness 패턴) |
+| **피드백 기반 진화** | 피드백 유형→수정 대상 매핑 + agent-rules.md 변경 이력 테이블로, 스킬/에이전트가 사용할수록 개선되고 퇴행이 방지됨 (revfactory/harness 패턴) |
 | **스킬 수정 안전장치** | 스킬 수정은 bounded edit(최소 diff, 1회 최대 3개) + 수정 게이트(개선/회귀 케이스 Before/After 점검) 통과 시에만 수용 — 수정이 누적돼도 스킬이 퇴행·비대화하지 않음 (microsoft/SkillOpt 패턴) |
 | **세션 기록 기반 스킬 개선** | PROGRESS.md에 스킬 실행 결과(성공/실패/우회)를 남기고, manage-skills가 주기 점검 시 스캔하여 반복 실패 스킬을 개선 후보로 제안 — 승인 후에만 적용 (SkillOpt-Sleep 패턴) |
 | **컨텍스트 경량화** | Progressive Disclosure(SKILL.md 500줄 이내, 세부는 references/ 분리)로 스킬이 많아져도 시스템 프롬프트 비대화를 억제 |
@@ -68,22 +70,22 @@
 
 | 항목 | 설명 |
 |------|------|
-| **Claude Code 전용** | Cursor, Copilot, Windsurf 등 다른 AI 도구는 CLAUDE.md나 `.claude/skills/`를 인식하지 않음 |
+| **Kiro 전용 구성** | steering(`.kiro/steering/`)과 에이전트(`.kiro/agents/`)는 Kiro 형식이라 다른 AI 도구는 인식하지 않음. 스킬은 Agent Skills 표준이라 이식 가능하지만, Claude Code 원본과는 frontmatter·`$ARGUMENTS` 처리가 다름 (Claude Code 버전은 `main` 브랜치) |
 | **초기 토큰 소비** | 전체 셋업에 50K~100K+ 토큰을 소비하며, 스킬이 많을수록 매 세션 시스템 프롬프트도 커짐 |
 | **AI 생성물 편차** | 프로젝트 복잡도와 코드 품질에 따라 PLAN.md, 스킬의 정확도가 달라질 수 있음 |
 | **수동 유지보수 필요** | 프로젝트 구조(폴더명, 파일 위치) 변경 시 스킬의 참조 경로를 직접 갱신해야 함 |
 | **멀티 에이전트 충돌** | 병렬 세션의 파일 잠금이 규칙 기반(PLAN.md의 `[~]` 표기)이라 완벽한 동시성 제어는 아님 |
 | **자율 루프 리스크** | auto-work가 코드를 자율 수정하므로, 검토 없이 사용하면 의도하지 않은 변경이 남을 수 있음 |
-| **Graphify 외부 의존** | 지식 그래프 연동은 별도 CLI(`uv tool install graphifyy` 또는 `pipx`) 설치가 필요한 **선택 기능** — 미설치 시 grep/read 기반으로 동작하며, 코드 변경 시 그래프가 stale해질 수 있고 문서·이미지 추출은 모델 토큰을 소비함 |
+| **Graphify 외부 의존** | 지식 그래프 연동은 별도 CLI(`uv tool install graphifyy` 또는 `pipx`) 설치 후 `graphify kiro install`이 필요한 **선택 기능** — 미설치 시 grep/read 기반으로 동작하며, 코드 변경 시 그래프가 stale해질 수 있고 문서·이미지 추출은 모델 토큰을 소비함 |
 
 ### 기대효과
 
 | 항목 | 설명 |
 |------|------|
-| **컨텍스트 유지로 생산성 향상** | 매 세션마다 프로젝트를 설명할 필요 없이, AI가 CLAUDE.md + PLAN.md를 읽고 즉시 작업 가능 |
+| **컨텍스트 유지로 생산성 향상** | 매 세션마다 프로젝트를 설명할 필요 없이, AI가 steering + PLAN.md를 읽고 즉시 작업 가능 |
 | **반복 작업 자동화** | 빌드, 테스트, 검증, 문서 생성 등 정형화된 작업을 스킬로 1회 정의 후 반복 호출 |
 | **일관된 코드 품질** | 품질 기준이 스킬에 내장되어 있어, AI가 누가 실행하든 동일한 검증 기준을 적용 |
-| **온보딩 비용 절감** | 새로운 팀원이 CLAUDE.md와 스킬 목록만 보면 프로젝트의 작업 방식과 규칙을 즉시 파악 |
+| **온보딩 비용 절감** | 새로운 팀원이 steering과 스킬 목록만 보면 프로젝트의 작업 방식과 규칙을 즉시 파악 |
 | **기술 부채 가시화** | PLAN.md에 TODO가 우선순위별로 정리되어, 기술 부채와 개선 사항이 항상 가시적 |
 | **AI 활용의 표준화** | 팀 내 AI 활용 방식이 스킬/에이전트로 표준화되어, 개인별 프롬프트 품질 편차를 줄임 |
 
@@ -93,7 +95,7 @@
 
 ### 필수 조건
 
-- [x] Claude Code CLI가 설치되어 있음
+- [x] Kiro IDE 또는 Kiro CLI가 설치되어 있음
 - [x] 프로젝트 폴더가 존재하고 기본 코드가 있음
 - [x] 터미널에서 프로젝트 폴더로 이동한 상태
 
@@ -103,11 +105,14 @@
 - [x] 패키지 매니저 설정 파일 존재 (`package.json`, `pyproject.toml`, `Cargo.toml` 등)
 - [x] 테스트 프레임워크가 설정되어 있음 (pytest, jest, etc.)
 
-### 시작 명령
+### 시작 방법
+
+- **Kiro IDE**: 프로젝트 폴더를 열고, 채팅 패널에서 새 채팅(Spec 세션이 아닌 일반 Vibe 채팅)을 시작
+- **Kiro CLI**:
 
 ```bash
 cd /path/to/your/project
-claude
+kiro-cli chat
 ```
 
 ---
@@ -120,14 +125,14 @@ claude
 |------|------|-----------|----------|------|
 | **빠른 시작** | README 섹션 5 | 2개 | 10~15분 | 최소한의 입력으로 빠르게 셋업. 소규모 프로젝트에 적합 |
 | **단계별 가이드** | README 섹션 6 | 5개 | 20~30분 | 단계마다 결과를 확인하며 진행. AI 자체 검증 포함 |
-| **상세 프롬프트** | `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` | 8개 | 30~45분 | Phase별 전체 프롬프트 + 스킬/에이전트 템플릿 + 품질 체크리스트(Appendix A/B/C) 포함. 품질을 최대한 통제하고 싶을 때 사용 |
+| **상세 프롬프트** | `KIRO_PROJECT_SETUP_PROMPT.md` | 8개 | 30~45분 | Phase별 전체 프롬프트 + 스킬/에이전트 템플릿 + 품질 체크리스트(Appendix A/B/C/D) 포함. 품질을 최대한 통제하고 싶을 때 사용 |
 
 **선택 기준:**
 - **"빨리 써보고 싶다"** → 빠른 시작 (섹션 5)
 - **"결과를 확인하면서 진행하고 싶다"** → 단계별 가이드 (섹션 6)
-- **"스킬 품질까지 정밀하게 통제하고 싶다"** → 상세 프롬프트 (`CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`)
+- **"스킬 품질까지 정밀하게 통제하고 싶다"** → 상세 프롬프트 (`KIRO_PROJECT_SETUP_PROMPT.md`)
 
-> **참고**: 빠른 시작/단계별 가이드는 상세 프롬프트의 **요약본**입니다. 상세 프롬프트에만 있는 내용: 스킬 YAML 템플릿, 에이전트 템플릿, Appendix A(스킬 품질 체크리스트 11항목), Appendix B(에이전트 품질 체크리스트 11항목), Appendix C(스킬 vs 에이전트 선택 가이드). AI 생성물의 품질이 기대에 못 미치면 상세 프롬프트의 해당 Phase를 직접 입력해보세요.
+> **참고**: 빠른 시작/단계별 가이드는 상세 프롬프트의 **요약본**입니다. 상세 프롬프트에만 있는 내용: 스킬 YAML 템플릿, 에이전트 템플릿, Appendix A(스킬 품질 체크리스트 17항목), Appendix B(에이전트 품질 체크리스트 12항목), Appendix C(스킬 vs 에이전트 선택 가이드), Appendix D(Kiro 고유 기능과의 관계). AI 생성물의 품질이 기대에 못 미치면 상세 프롬프트의 해당 Phase를 직접 입력해보세요.
 
 ---
 
@@ -137,32 +142,33 @@ claude
 
 ### Prompt 1: 기반 구축 + 스킬 설계
 
-아래를 Claude Code에 그대로 복사-붙여넣기하세요. `{한 줄 설명}` 부분만 본인 프로젝트에 맞게 수정합니다.
+아래를 Kiro 채팅에 그대로 복사-붙여넣기하세요. `{한 줄 설명}` 부분만 본인 프로젝트에 맞게 수정합니다.
 
 ````
-이 프로젝트에 Claude Code AI 에이전트 환경을 구축해줘. 아래 단계를 순서대로 진행해:
+이 프로젝트에 Kiro AI 에이전트 환경을 구축해줘. 아래 단계를 순서대로 진행해:
 
 ## 프로젝트 목표
 {한 줄 설명 — 예: "Next.js + Supabase 기반 할일 관리 앱", "Python FastAPI 백엔드 서비스", "Flutter 모바일 앱"}
 
 ## 단계
 
-### 1. 프로젝트 분석 → CLAUDE.md 생성
-프로젝트를 탐색하여 CLAUDE.md를 생성해. 포함 항목:
-- Project Overview, Folder Structure, Core Concepts, Running Commands
-- AI Instructions (파일 Read 후 Edit, 테스트 필수, 커밋 금지, 서브에이전트 최대 3개)
-- Custom Skills & Agents 섹션 (빈 테이블로)
+### 1. 프로젝트 분석 → steering 생성
+프로젝트를 탐색하여 `.kiro/steering/`에 아래 4개 파일을 생성해 (모두 맨 위에 `inclusion: always` frontmatter):
+- product.md: Project Overview, Core Concepts
+- tech.md: Tech Stack, Running Commands
+- structure.md: Folder Structure
+- agent-rules.md: AI Instructions (파일을 읽은 후 수정, 테스트 필수, 커밋 금지, 서브에이전트 최대 3개) + Custom Skills & Agents 섹션 (빈 테이블로)
 
 ### 2. PLAN.md + PROGRESS.md + BACKLOG.md 생성
 - PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**
-- PROGRESS.md: Active 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.claude/progress/YYYY-MM.md`)
+- PROGRESS.md: Active 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.kiro/progress/YYYY-MM.md`)
 - BACKLOG.md: 외부 의존성 차단 작업 ([BL-NN] ID, Blocker / Unblock trigger / Owner / Linked PLAN section 메타 필수)
-- CLAUDE.md에 추가 규칙:
+- agent-rules.md에 추가 규칙:
   - 세션 시작 시 세 파일 모두 읽기 + PROGRESS.md의 당월 이외 entries archive 후보 보고
   - BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 필요
   - 작업 완료 시 PROGRESS.md 기록 후 PLAN.md에서 해당 줄 즉시 삭제 ([x]로 남기지 않음)
 
-### 3. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가 (.claude/progress/도 자동 포함)
+### 3. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 말 것 — .kiro/settings/ 등 다른 Kiro 설정까지 빠짐)
 
 ### 4. 스킬/에이전트 추천
 프로젝트에 필요한 Skills, Agents를 카테고리별로 추천해줘:
@@ -178,7 +184,7 @@ claude
 <details>
 <summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
 
-**CLAUDE.md — Project Overview (발췌)**
+**.kiro/steering/product.md — Project Overview (발췌)**
 ```
 BMW 차량 진단 데이터를 활용한 ML 학습용 데이터셋 생성 파이프라인.
 Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
@@ -192,7 +198,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - [ ] 최종 데이터셋 50K 샘플 달성
 
 > 의존성 대기 작업은 BACKLOG.md 참조
-> 완료 이력은 PROGRESS.md(당월) 및 .claude/progress/YYYY-MM.md(과거) 참조
+> 완료 이력은 PROGRESS.md(당월) 및 .kiro/progress/YYYY-MM.md(과거) 참조
 ```
 
 **BACKLOG.md — 의존성 차단 작업 (발췌)**
@@ -235,24 +241,25 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 
 스킬/에이전트 생성 규칙:
 - 생성 전 기존 스킬/에이전트와 중복 검토 — 겹치면 신규 대신 기존 항목 확장(UPDATE)
-- 스킬: .claude/skills/{name}/SKILL.md (frontmatter: name, description, argument-hint, allowed-tools)
-- 에이전트: .claude/agents/{name}.md (frontmatter: name, description, tools 쉼표 구분)
+- 스킬: .kiro/skills/{name}/SKILL.md (frontmatter: name, description만. argument-hint/allowed-tools는 쓰지 말고, 입력 인자 형식은 제목 아래 인용 블록에 적기. 본문에 $ARGUMENTS 대신 "입력 인자"라고 쓰기)
+- 에이전트: .kiro/agents/{name}.md (frontmatter: name, description, tools 배열 예: ["read", "shell"]. 정리 감사 에이전트는 permissions로 삭제 계열 셸 명령 deny)
 - description은 트리거 상황 + 후속 키워드(재실행/업데이트/수정)를 포함해 적극적(pushy)으로 작성
 - 필수 섹션 순서: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조(| File | Purpose | 테이블, ls 검증 실제경로만) → ## 워크플로우 → ## 결과 출력 → ## 예외사항(2개+)
 - SKILL.md 본문 500줄 이내 — 초과분은 스킬 하위 references/로 분리 (Progressive Disclosure)
 - 검증 스킬은 워크플로우에 PASS/FAIL 기준 포함
 
 함께 생성:
-- .claude/references/project-conventions.md (프로젝트 규칙)
-- .claude/references/skill-cross-reference.md (스킬 인덱스)
-- .claude/references/safe-cleanup-strategy.md (정리 안전 5단계 모델 + 면제 패턴)
-- .claude/references/CONTEXT.md (도메인 용어·개념 사전 — 스킬/에이전트가 참조하여 일관된 용어로 소통)
+- .kiro/steering/project-conventions.md (프로젝트 규칙)
+- .kiro/steering/skill-cross-reference.md (스킬 인덱스)
+- .kiro/steering/safe-cleanup-strategy.md (정리 안전 5단계 모델 + 면제 패턴)
+- .kiro/steering/CONTEXT.md (도메인 용어·개념 사전 — 스킬/에이전트가 참조하여 일관된 용어로 소통)
+- 위 레퍼런스 4개는 모두 맨 위에 `inclusion: manual` frontmatter를 넣어 항상 로드되지 않게 할 것 (채팅에서 #파일명으로 첨부)
 - 메타 스킬 3개: verify-implementation (통합 검증), manage-skills (스킬 유지보수 — 수정은 bounded edit + 개선/회귀 케이스 수정 게이트 통과 시에만 수용, 주기 점검 시 PROGRESS.md 스킬 실행 결과 스캔), archive-progress (PROGRESS.md 월별 archive)
 - auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 작업 실행 전 clarify-requirements 게이트 + graphify query 이해 단계 포함, 완료 시 PROGRESS.md 기록(사용 스킬·실행 결과 포함) + PLAN.md 항목 삭제까지 자동 처리
 - 기본 포함 정리 세트: cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트 (모두 safe-cleanup-strategy.md의 5단계 모델 준수 — 자동 삭제 금지, 사용자 승인 후 제거·검증)
 - 기본 포함 엔지니어링 워크플로우 세트: clarify-requirements (실행 전 요구사항 정렬), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
 
-완료 후 CLAUDE.md의 Skills 섹션에 전체 스킬 목록 테이블 추가해줘.
+완료 후 .kiro/steering/agent-rules.md의 Skills 섹션에 전체 스킬 목록 테이블 추가해줘.
 ````
 
 > **완료!** 이제 `/status`로 현황을 확인하거나, `/auto-work --max-tasks 3`으로 AI 자율 작업을 시작할 수 있습니다.
@@ -264,11 +271,16 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 ```yaml
 name: validate-dataset
 description: 데이터셋 품질을 검증합니다 — 스키마, 분포, 중복, 슬롯 커버리지를 점검하고 PASS/FAIL 판정합니다.
-argument-hint: "[선택사항: --stage raw|processed|final]"
-allowed-tools: Read, Grep, Glob, Bash
 ```
 
-**CLAUDE.md — Skills 테이블 (발췌)**
+본문 제목 아래 (Claude Code의 `argument-hint`·`allowed-tools` 대신):
+
+```markdown
+> **입력 인자**: `/validate-dataset` 뒤에 `[선택사항: --stage raw|processed|final]` 형식으로 입력 (생략 시 기본값)
+> **도구 범위**: 파일을 직접 편집하지 않음 (읽기와 명령 실행만)
+```
+
+**agent-rules.md — Skills 테이블 (발췌)**
 
 | Skill | 설명 | 사용 상황 |
 |-------|------|----------|
@@ -297,12 +309,12 @@ allowed-tools: Read, Grep, Glob, Bash
 ````
 이 프로젝트를 분석하여 AI 에이전트 작업 환경을 구축해줘:
 
-1. CLAUDE.md 생성 — Project Overview, Folder Structure, Core Concepts, Running Commands, AI Instructions 포함
+1. `.kiro/steering/`에 steering 4개 생성 (모두 `inclusion: always`) — product.md(Project Overview, Core Concepts), tech.md(Tech Stack, Running Commands), structure.md(Folder Structure), agent-rules.md(AI Instructions)
 2. PLAN.md 생성 — **지금 즉시 진행 가능한** 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[!] 상태 — **[x]는 사용하지 않음, 완료 시 PROGRESS.md로 즉시 이관**). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내
-3. PROGRESS.md 생성 — Active 작업 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.claude/progress/YYYY-MM.md`)
+3. PROGRESS.md 생성 — Active 작업 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.kiro/progress/YYYY-MM.md`)
 4. BACKLOG.md 생성 — 외부 의존성 차단 작업을 [BL-NN] ID로 분리. 각 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section 메타 명시
-5. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가 (.claude/progress/도 자동 포함)
-6. CLAUDE.md에 세션 시작 규칙 추가:
+5. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 않음)
+6. agent-rules.md에 세션 시작 규칙 추가:
    - 세 파일(PLAN/PROGRESS/BACKLOG) 먼저 읽기
    - PROGRESS.md의 당월 이외 entries는 archive 후보로 보고 (자동 이동 금지)
    - BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 후에만
@@ -310,17 +322,17 @@ allowed-tools: Read, Grep, Glob, Bash
    - 멀티에이전트 잠금 규칙
 
 완료 후 아래 항목을 자체 검증하고, 문제가 있으면 수정해:
-- CLAUDE.md에 프로젝트 구조가 정확히 반영되었는가
+- structure.md에 프로젝트 구조가 정확히 반영되었는가
 - PLAN.md의 TODO 항목들이 실제로 의미 있는 개선사항이며 모두 즉시 진행 가능한가 (의존성 차단 항목은 BACKLOG로 이동되었는가, 완료 항목 [x]는 PLAN.md에 남아있지 않은가)
-- PROGRESS.md에 archive 안내(.claude/progress/)가 명시되었는가
+- PROGRESS.md에 archive 안내(.kiro/progress/)가 명시되었는가
 - BACKLOG.md의 모든 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section이 빠짐없이 기재되었는가
-- .gitignore에 5개 패턴(CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/)이 추가되었는가
+- .gitignore에 7개 패턴(PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/)이 추가되었는가
 ````
 
 <details>
 <summary>예시 결과 미리보기 (BMW ML 데이터셋 프로젝트)</summary>
 
-**CLAUDE.md — Project Overview (발췌)**
+**.kiro/steering/product.md — Project Overview (발췌)**
 ```
 BMW 차량 진단 데이터를 활용한 ML 학습용 데이터셋 생성 파이프라인.
 Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
@@ -333,7 +345,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - [ ] 최종 데이터셋 50K 샘플 달성
 
 > 의존성 대기 작업: BACKLOG.md 참조
-> 완료 이력: PROGRESS.md (당월) / .claude/progress/YYYY-MM.md (과거)
+> 완료 이력: PROGRESS.md (당월) / .kiro/progress/YYYY-MM.md (과거)
 ```
 
 **BACKLOG.md — 항목 (발췌)**
@@ -353,7 +365,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | — | 현재 활성 작업 없음 | — | — |
 ```
 
-> 전체 예시: [`examples/bmw-ml-dataset/CLAUDE.md`](examples/bmw-ml-dataset/CLAUDE.md), [`PLAN.md`](examples/bmw-ml-dataset/PLAN.md), [`PROGRESS.md`](examples/bmw-ml-dataset/PROGRESS.md), [`BACKLOG.md`](examples/bmw-ml-dataset/BACKLOG.md)
+> 전체 예시: [`examples/bmw-ml-dataset/.kiro/steering/`](examples/bmw-ml-dataset/.kiro/steering/), [`PLAN.md`](examples/bmw-ml-dataset/PLAN.md), [`BACKLOG.md`](examples/bmw-ml-dataset/BACKLOG.md), [`.kiro/progress/2025-03.md`](examples/bmw-ml-dataset/.kiro/progress/2025-03.md)
 
 </details>
 
@@ -399,7 +411,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | `quality-auditor` | 데이터셋 품질 종합 감사 | 데이터 품질 질문, 파이프라인 실행 후 |
 | `cleanup-auditor` | 죽은 코드·파일·기술부채 종합 감사 (제안만) | 정리/리팩토링/죽은 코드 질문, PR 생성 전 |
 
-> 전체 예시: [`examples/bmw-ml-dataset/.claude/`](examples/bmw-ml-dataset/.claude/)
+> 전체 예시: [`examples/bmw-ml-dataset/.kiro/`](examples/bmw-ml-dataset/.kiro/)
 
 </details>
 
@@ -410,23 +422,25 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 
 생성 전 중복 검토: 기존 스킬/에이전트와 역할이 겹치면 신규 생성 대신 기존 항목 확장(UPDATE)을 제안해.
 
-스킬 (.claude/skills/{name}/SKILL.md):
-- YAML frontmatter: name(디렉토리명 일치), description, argument-hint, allowed-tools
+스킬 (.kiro/skills/{name}/SKILL.md):
+- YAML frontmatter: name(디렉토리명 일치), description만 (argument-hint, allowed-tools 금지 — 입력 인자 형식은 제목 아래 인용 블록에, 본문에 $ARGUMENTS 대신 "입력 인자")
 - description은 트리거 상황 + 후속 키워드(재실행/업데이트/수정)를 포함해 적극적(pushy)으로 작성
 - 필수 섹션: # 제목 → 도입부 → ## 실행 시점(3개+) → ## 참조 → ## 워크플로우 → ## 결과 출력 → ## 예외사항(2개+)
 - SKILL.md 본문 500줄 이내 — 초과분은 스킬 하위 references/로 분리
 
-에이전트 (.claude/agents/{name}.md):
-- YAML frontmatter: name, description(자동 위임 조건 포함), tools(쉼표 구분)
+에이전트 (.kiro/agents/{name}.md):
+- YAML frontmatter: name, description(자동 위임 조건 포함), tools(배열, 예: ["read", "shell"])
+- Claude Code 전용 필드(memory, background, isolation, maxTurns, skills, model: inherit) 금지
 - 워크플로우 5단계: 분석→계획→실행→검증→보고
 
 검증 스킬: 워크플로우에 PASS/FAIL 기준 필수
 
 레퍼런스도 함께 생성:
-- .claude/references/project-conventions.md
-- .claude/references/skill-cross-reference.md
-- .claude/references/safe-cleanup-strategy.md (정리 안전 5단계 모델 + 신뢰도 등급 + 면제 패턴)
-- .claude/references/CONTEXT.md (도메인 용어·개념 사전)
+- .kiro/steering/project-conventions.md
+- .kiro/steering/skill-cross-reference.md
+- .kiro/steering/safe-cleanup-strategy.md (정리 안전 5단계 모델 + 신뢰도 등급 + 면제 패턴)
+- .kiro/steering/CONTEXT.md (도메인 용어·개념 사전)
+- 위 레퍼런스 4개는 모두 맨 위에 `inclusion: manual` frontmatter (항상 로드되지 않게)
 
 기본 포함 정리 세트도 함께 생성 (모든 프로젝트 공통):
 - cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트
@@ -436,7 +450,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - clarify-requirements (실행 전 요구사항 정렬/grilling), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
 - 세 스킬 모두 CONTEXT.md를 참조하여 프로젝트 용어로 소통
 
-완료 후 CLAUDE.md에 스킬/에이전트 목록 테이블 추가.
+완료 후 .kiro/steering/agent-rules.md에 스킬/에이전트 목록 테이블 추가.
 
 생성 완료 후 아래 항목을 자체 검증하고, 문제가 있으면 수정해:
 - 모든 스킬에 name 필드가 있고 디렉토리명과 일치하는가
@@ -454,7 +468,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - **FAIL**: 컬럼 누락, 타입 불일치, 또는 필수 필드 null > 0%
 ```
 
-**CLAUDE.md — Skills 테이블 (자동 생성됨)**
+**agent-rules.md — Skills 테이블 (자동 생성됨)**
 
 | Skill | 설명 | 사용 상황 |
 |-------|------|----------|
@@ -463,7 +477,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | `/status` | 프로젝트 현황 대시보드 | 세션 시작 시 |
 | `/auto-work` | PLAN.md 기반 자율 작업 루프 | 반복 작업 자동화 시 |
 
-> 전체 예시: [`validate-dataset/SKILL.md`](examples/bmw-ml-dataset/.claude/skills/validate-dataset/SKILL.md)
+> 전체 예시: [`validate-dataset/SKILL.md`](examples/bmw-ml-dataset/.kiro/skills/validate-dataset/SKILL.md)
 
 </details>
 
@@ -479,8 +493,8 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
      개선 케이스(1개+) + 회귀 케이스(2개+) Before/After 점검을 통과한 수정만 수용 (SkillOpt 수정 게이트)
    - 주기 점검 시 PROGRESS.md의 스킬 실행 결과(성공/실패/우회)를 스캔해 반복 실패·우회 스킬을 개선 후보로 제안 (승인 후 적용)
    - 피드백 반영 시 유형별 수정 대상 매핑(결과물 품질→스킬 기준, 트리거 누락→description 등) 후
-     CLAUDE.md 변경 이력 테이블(| 날짜 | 변경 내용 | 대상 | 사유 |)에 기록
-3. archive-progress — PROGRESS.md에서 당월 이외 entries를 추출해 `.claude/progress/YYYY-MM.md`로 이동
+     agent-rules.md 변경 이력 테이블(| 날짜 | 변경 내용 | 대상 | 사유 |)에 기록
+3. archive-progress — PROGRESS.md에서 당월 이외 entries를 추출해 `.kiro/progress/YYYY-MM.md`로 이동
    - 이동 대상은 사용자 승인 후 실행 (자동 이동 금지)
    - 옵션: --dry-run (보고만), --month YYYY-MM (특정 월 강제)
 
@@ -510,7 +524,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | augment-impact | 🆕 CREATE | 신규 생성 권장 |
 ```
 
-> 전체 예시: [`verify-implementation/SKILL.md`](examples/bmw-ml-dataset/.claude/skills/verify-implementation/SKILL.md), [`manage-skills/SKILL.md`](examples/bmw-ml-dataset/.claude/skills/manage-skills/SKILL.md)
+> 전체 예시: [`verify-implementation/SKILL.md`](examples/bmw-ml-dataset/.kiro/skills/verify-implementation/SKILL.md), [`manage-skills/SKILL.md`](examples/bmw-ml-dataset/.kiro/skills/manage-skills/SKILL.md)
 
 </details>
 
@@ -548,7 +562,7 @@ PLAN.md 읽기 → P0 미완료 작업 선택 → 실행 → pytest 검증 → �
 | 2 | 검증 모듈 구현 | ✅ 완료 | 6m |
 | 3 | 테스트 커버리지 80% | ⚠️ 실패 (68%) | 5m |
 
-> 전체 예시: [`auto-work/SKILL.md`](examples/bmw-ml-dataset/.claude/skills/auto-work/SKILL.md)
+> 전체 예시: [`auto-work/SKILL.md`](examples/bmw-ml-dataset/.kiro/skills/auto-work/SKILL.md)
 
 </details>
 
@@ -592,8 +606,10 @@ PLAN.md 읽기 → P0 미완료 작업 선택 → 실행 → pytest 검증 → �
 ### 세션 시작 시
 
 ```bash
-claude                    # Claude Code 실행 — 자동으로 CLAUDE.md 읽음
+kiro-cli chat             # CLI 기준. IDE는 프로젝트 폴더를 열고 새 채팅 시작
 ```
+
+`inclusion: always` steering(product/tech/structure/agent-rules)이 모든 대화에 자동 포함됩니다.
 
 AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BACKLOG의 Unblock trigger 점검 결과)를 보고합니다.
 
@@ -623,7 +639,7 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 
 ```
 /archive-progress --dry-run    # 이동 대상 미리 확인
-/archive-progress              # 당월 이외 entries를 .claude/progress/YYYY-MM.md로 이동
+/archive-progress              # 당월 이외 entries를 .kiro/progress/YYYY-MM.md로 이동
 ```
 
 세션 시작 시 AI가 자동으로 당월 이외 entries를 발견하면 archive 후보로 보고합니다 (자동 이동은 사용자 승인 후 실행).
@@ -634,7 +650,7 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 [세션 시작]
     │
     ▼
-CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기
+steering(always) 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기
     │                     (BACKLOG Unblock trigger 점검 + PROGRESS 당월외 entries archive 후보 보고)
     ▼
 /status (현황 확인)
@@ -661,14 +677,23 @@ CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기
 
 ```
 your-project/
-├── CLAUDE.md                          # AI 에이전트 지시사항 (진입점)
 ├── PLAN.md                            # 즉시 진행 가능한 작업 TODO ([ ]/[~]/[!] 만, 완료 시 즉시 제거)
 ├── PROGRESS.md                        # 작업 진행 기록 (당월 entries만)
 ├── BACKLOG.md                         # 외부 의존성으로 차단된 작업 (해소 시 PLAN으로 승격)
 ├── .gitignore                         # ← 핵심 파일 패턴 + graphify-out/ 추가됨
 ├── graphify-out/                      # (선택) Graphify 지식 그래프 산출물 — 재생성 가능, 커밋 제외
 │
-└── .claude/
+└── .kiro/
+    ├── steering/                      # 항상 로드되는 규칙 + 필요할 때 첨부하는 참조 문서
+    │   ├── product.md                 # always — Project Overview, Core Concepts (진입점)
+    │   ├── tech.md                    # always — Tech Stack, Running Commands
+    │   ├── structure.md               # always — Folder Structure
+    │   ├── agent-rules.md             # always — AI Instructions, 스킬/에이전트 목록, 변경 이력
+    │   ├── project-conventions.md     # manual — 프로젝트 규칙
+    │   ├── skill-cross-reference.md   # manual — 스킬/에이전트 인덱스
+    │   ├── safe-cleanup-strategy.md   # manual — 정리 안전 5단계 모델 (기본 포함)
+    │   └── CONTEXT.md                 # manual — 도메인 용어·개념 사전 (기본 포함)
+    │
     ├── progress/                      # PROGRESS.md 월별 archive
     │   ├── 2026-03.md                 # 3월 세션 기록
     │   ├── 2026-04.md                 # 4월 세션 기록
@@ -691,42 +716,45 @@ your-project/
     │   ├── diagnose-bug/SKILL.md           # 버그 근본원인 진단 (기본 포함)
     │   └── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
     │
-    ├── agents/                        # 에이전트 (별도 컨텍스트에서 자율 실행)
-    │   ├── cleanup-auditor.md         # 죽은 코드·기술부채 감사 (기본 포함)
-    │   └── {에이전트들}.md
-    │
-    └── references/                    # 공유 참조 문서
-        ├── project-conventions.md     # 프로젝트 규칙
-        ├── skill-cross-reference.md   # 스킬/에이전트 인덱스
-        ├── safe-cleanup-strategy.md   # 정리 안전 5단계 모델 (기본 포함)
-        └── CONTEXT.md                 # 도메인 용어·개념 사전 (기본 포함)
+    └── agents/                        # 에이전트 (서브에이전트로 별도 컨텍스트에서 자율 실행)
+        ├── cleanup-auditor.md         # 죽은 코드·기술부채 감사 (기본 포함)
+        └── {에이전트들}.md
 ```
 
 ### 각 파일의 역할
 
 | 파일 | 역할 | 수정 주체 |
 |------|------|----------|
-| `CLAUDE.md` | AI 세션 시작 시 자동 로드되는 지시사항 | 사용자 + AI |
+| `.kiro/steering/{product,tech,structure,agent-rules}.md` | 모든 대화에 자동 포함되는 지시사항 (`inclusion: always`) | 사용자 + AI |
 | `PLAN.md` | **즉시 진행 가능한** 미완료 작업 목록 (TODO) — `[x]` 사용 금지, 완료 시 즉시 PROGRESS.md로 이관 | AI가 자동 갱신 |
 | `PROGRESS.md` | **당월** 완료 작업 기록 (Active 테이블 + 이번 달 세션 요약) | AI가 세션별 기록 + 자동 archive |
-| `.claude/progress/YYYY-MM.md` | 과거 월 PROGRESS archive — 월별로 자동 분할 보관 | `/archive-progress` 스킬이 생성/갱신 |
+| `.kiro/progress/YYYY-MM.md` | 과거 월 PROGRESS archive — 월별로 자동 분할 보관 | `/archive-progress` 스킬이 생성/갱신 |
 | `BACKLOG.md` | 외부 의존성 차단 작업 ([BL-NN] + Blocker/Unblock trigger/Owner/Linked PLAN) | AI 제안 + 사용자 승인 후 PLAN 승격 |
-| `.claude/skills/*/SKILL.md` | 반복 작업 정형화 (스킬) | 사용자 승인 후 AI 생성 |
-| `.claude/agents/*.md` | 자율 실행 에이전트 | 사용자 승인 후 AI 생성 |
-| `.claude/references/*.md` | 스킬/에이전트가 참조하는 공유 지식 | AI가 생성, 사용자 검토 |
+| `.kiro/skills/*/SKILL.md` | 반복 작업 정형화 (스킬) | 사용자 승인 후 AI 생성 |
+| `.kiro/agents/*.md` | 자율 실행 에이전트 | 사용자 승인 후 AI 생성 |
+| `.kiro/steering/` 의 나머지 `*.md` | 스킬/에이전트가 참조하는 공유 지식 (`inclusion: manual`, 채팅에서 `#파일명`으로 첨부) | AI가 생성, 사용자 검토 |
 
 ---
 
 ## 10. 트러블슈팅
 
-### "CLAUDE.md를 찾을 수 없다"
+### "steering 규칙이 적용되지 않는다"
+
+- `.kiro/steering/`이 **워크스페이스 루트**에 있는지 확인 (Kiro IDE에서 연 폴더 기준)
+- 파일 맨 위 frontmatter가 `---`로 시작하고 `inclusion: always`인지 확인 (manual이면 `#파일명`으로 첨부해야 포함됨)
+- Kiro 패널의 Agent Steering & Skills 섹션에 파일이 보이는지 확인
 
 ```bash
-# 현재 디렉토리 확인
-pwd
-# 프로젝트 루트에서 Claude Code를 실행해야 함
-cd /path/to/your/project && claude
+# 프로젝트 루트에서 확인
+ls .kiro/steering/
+head -3 .kiro/steering/agent-rules.md
 ```
+
+### "스킬이 /목록에 안 보이거나 자동으로 실행되지 않는다"
+
+- 폴더명과 frontmatter `name`이 같은지, `name`이 소문자·숫자·하이픈만 쓰는지 확인
+- `description`에 실제 요청에서 쓰는 키워드가 들어 있는지 확인 (자동 활성화는 description 매칭으로만 동작)
+- 슬래시 명령 뒤 인자가 반영되지 않으면, 본문에 `$ARGUMENTS`가 남아 있지 않은지 확인 (Kiro IDE는 치환하지 않음)
 
 ### "스킬이 너무 많이 생성되었다"
 
@@ -743,7 +771,7 @@ Phase 4(스킬 설계)에서 AI에게 명확히 지시:
 
 ```bash
 # 모든 스킬의 참조 파일 경로가 실제 존재하는지 확인
-find .claude/skills -name 'SKILL.md' -exec sh -c '
+find .kiro/skills -name 'SKILL.md' -exec sh -c '
   grep "^| \`" "$1" | sed "s/.*\`\([^\`]*\)\`.*/\1/" | while read f; do
     ls "$f" 2>/dev/null || echo "MISSING in $1: $f"
   done
@@ -768,17 +796,17 @@ find .claude/skills -name 'SKILL.md' -exec sh -c '
 
 ### "팀원과 AI 설정을 공유하고 싶다"
 
-**방법 A**: CLAUDE.md만 커밋 (권장)
+**방법 A**: steering·스킬·에이전트만 커밋 (권장)
 ```bash
-# .gitignore 수정: CLAUDE.md 줄 제거
-# PLAN.md, PROGRESS.md, BACKLOG.md, .claude/는 개인별 유지
-git add CLAUDE.md && git commit -m "Add AI agent instructions"
+# .gitignore 수정: .kiro/steering/, .kiro/skills/, .kiro/agents/ 줄 제거
+# PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/progress/는 개인별 유지
+git add .kiro/steering .kiro/skills .kiro/agents && git commit -m "Add Kiro agent setup"
 ```
 
 **방법 B**: 별도 브랜치로 관리
 ```bash
 git checkout -b ai-setup
-git add CLAUDE.md PLAN.md .claude/
+git add -f .kiro/steering .kiro/skills .kiro/agents PLAN.md
 git commit -m "AI agent environment setup"
 # 메인 브랜치에는 머지하지 않음
 ```
@@ -789,12 +817,12 @@ git commit -m "AI agent environment setup"
 
 ### Q: 기존 프로젝트에도 적용할 수 있나?
 
-**A:** 네. 빈 프로젝트든 기존 프로젝트든 상관없이 적용 가능합니다. 기존 프로젝트의 경우 AI가 코드를 분석하여 더 정확한 CLAUDE.md와 스킬을 생성합니다.
+**A:** 네. 빈 프로젝트든 기존 프로젝트든 상관없이 적용 가능합니다. 기존 프로젝트의 경우 AI가 코드를 분석하여 더 정확한 steering과 스킬을 생성합니다.
 
 ### Q: 스킬을 나중에 추가/수정할 수 있나?
 
 **A:** 네. 두 가지 방법이 있습니다:
-- **수동**: 스킬은 `.claude/skills/{name}/SKILL.md`, 에이전트는 `.claude/agents/{name}.md`를 직접 편집하거나 새로 생성
+- **수동**: 스킬은 `.kiro/skills/{name}/SKILL.md`, 에이전트는 `.kiro/agents/{name}.md`를 직접 편집하거나 새로 생성
 - **자동**: `/manage-skills`를 실행하면 AI가 코드 변경을 분석하여 스킬/에이전트 추가/수정을 제안
 
 ### Q: 영어 프로젝트에도 사용 가능한가?
@@ -817,7 +845,7 @@ P1: API 응답 속도 200ms 이하 최적화
 P2: 코드 리팩토링
 ```
 
-### Q: `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` 자체를 프로젝트에 포함해야 하나?
+### Q: `KIRO_PROJECT_SETUP_PROMPT.md` 자체를 프로젝트에 포함해야 하나?
 
 **A:** 아니요. 이 파일은 **셋업 시에만 참고하는 가이드**입니다. 셋업이 끝나면 필요 없습니다. 다른 프로젝트에서 재사용하고 싶다면 개인 디렉토리에 보관하세요.
 
@@ -825,9 +853,27 @@ P2: 코드 리팩토링
 
 **A:** 최종 결과물은 동일합니다. 차이는 **피드백 기회**입니다:
 - **빠른 시작**: AI가 스킬을 추천하는 시점에서 1번 검토
-- **단계별 가이드**: CLAUDE.md, 스킬 설계, 스킬 생성, 메타 스킬 총 4번 검토
+- **단계별 가이드**: steering, 스킬 설계, 스킬 생성, 메타 스킬 총 4번 검토
 
 프로젝트 규모가 크거나 특수한 요구사항이 있으면 단계별 가이드를 권장합니다.
+
+### Q: Kiro의 Specs 기능과 PLAN.md는 어떻게 나눠 쓰나?
+
+**A:** 여러 파일에 걸친 기능 개발은 Kiro Spec(`.kiro/specs/{feature}/`의 requirements → design → tasks)으로 진행하고, PLAN.md에는 `Spec: {feature}` 한 줄로 연결하는 것을 권장합니다. `clarify-requirements`는 Spec 없이 처리하는 작은 작업의 실행 전 게이트로 씁니다. 자세한 내용은 `KIRO_PROJECT_SETUP_PROMPT.md`의 Appendix D를 참고하세요.
+
+### Q: Claude Code 원본과 무엇이 다른가?
+
+**A:** 작업 관리 방식(PLAN/PROGRESS/BACKLOG), 품질 기준, 스킬·에이전트 구성은 같습니다. 파일 위치와 형식만 Kiro에 맞췄습니다:
+
+| Claude Code (`main` 브랜치) | Kiro (`kiro` 브랜치) |
+|-----------------------------|----------------------|
+| `CLAUDE.md` | `.kiro/steering/` product·tech·structure·agent-rules.md (`inclusion: always`) |
+| `.claude/references/` | `.kiro/steering/` (`inclusion: manual`) |
+| `.claude/skills/`, `.claude/agents/`, `.claude/progress/` | `.kiro/skills/`, `.kiro/agents/`, `.kiro/progress/` |
+| 스킬 `argument-hint`·`allowed-tools`, 본문 `$ARGUMENTS` | 제목 아래 인용 블록의 "입력 인자"·"도구 범위" |
+| 에이전트 `tools: Read, Grep, Glob, Bash` | `tools: ["read", "shell"]` (+ 필요 시 `permissions`) |
+| `graphify install` | `graphify kiro install` |
+| revfactory/harness 플러그인 | 미지원 — Kiro 서브에이전트 파이프라인(DAG·루프)으로 대체 |
 
 ---
 
@@ -836,19 +882,19 @@ P2: 코드 리팩토링
 ### 토큰 및 비용
 
 - **전체 셋업에 상당한 토큰을 소비**합니다. 빠른 시작(Prompt 2개)도 약 50K~100K+ 토큰을 사용할 수 있으며, 단계별 가이드(5개)는 그 이상입니다.
-- CLAUDE.md는 **매 세션 시작 시 자동 로드**됩니다. 파일이 길수록 매 세션마다 토큰이 낭비되므로, 핵심만 간결하게 유지하고 상세 내용은 `.claude/references/`로 분리하세요.
+- `inclusion: always` steering은 **모든 대화에 자동 포함**됩니다. 파일이 길수록 매 대화마다 토큰이 낭비되므로, 핵심만 간결하게 유지하고 상세 내용은 `inclusion: manual` steering으로 분리하세요.
 - 스킬이 많을수록 AI의 시스템 프롬프트가 커집니다. **실제로 자주 쓰는 스킬만** 유지하세요 (10~20개 권장, 30개 초과 시 응답 품질 저하 가능).
 
 ### 셋업 전 백업
 
-- 기존에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md가 있는 프로젝트에서 실행하면 **기존 파일이 덮어씌워질 수 있습니다**. 반드시 실행 전 git commit하거나 백업하세요.
+- 기존에 `.kiro/steering/`(product/tech/structure.md 등), PLAN.md, PROGRESS.md, BACKLOG.md가 있는 프로젝트에서 실행하면 **기존 파일이 덮어씌워질 수 있습니다**. 반드시 실행 전 git commit하거나 백업하세요.
 - 스킬 대량 생성(Phase 5) 전에도 현재 상태를 커밋해두면 `git checkout`으로 원복할 수 있습니다.
 
 ### AI 생성물 검토 필수
 
 - **PLAN.md의 TODO 항목**은 AI가 프로젝트를 분석하여 자동 생성한 것입니다. 실제로 의미 있는 작업인지, 우선순위가 적절한지 반드시 사람이 검토하세요.
 - **스킬의 `## 참조` 파일 경로**가 실제로 존재하는지 확인하세요. AI가 추측으로 경로를 생성하는 경우가 있습니다.
-- CLAUDE.md의 **Folder Structure**가 실제 프로젝트 구조와 일치하는지 확인하세요. 누락된 디렉토리나 잘못된 설명이 있으면 이후 세션에서 AI가 잘못된 판단을 합니다.
+- `structure.md`의 **Folder Structure**가 실제 프로젝트 구조와 일치하는지 확인하세요. 누락된 디렉토리나 잘못된 설명이 있으면 이후 세션에서 AI가 잘못된 판단을 합니다.
 
 ### auto-work (자율 루프) 안전
 
@@ -858,38 +904,40 @@ P2: 코드 리팩토링
 
 ### .gitignore 전략
 
-- 기본 설정은 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 모두 `.gitignore`에 추가합니다. 이렇게 하면 **팀원과 AI 설정을 공유할 수 없습니다**.
-- 팀 공유가 필요하면 CLAUDE.md만 `.gitignore`에서 제거하여 커밋하고, PLAN.md/PROGRESS.md/BACKLOG.md는 개인별로 유지하는 것을 권장합니다.
+- 기본 설정은 PLAN.md, PROGRESS.md, BACKLOG.md, `.kiro/steering/`, `.kiro/skills/`, `.kiro/agents/`, `.kiro/progress/` 모두 `.gitignore`에 추가합니다. 이렇게 하면 **팀원과 AI 설정을 공유할 수 없습니다**.
+- `.kiro/` 전체를 `.gitignore`에 넣지 마세요. `.kiro/settings/`(MCP·권한), `.kiro/specs/`, `.kiro/hooks/` 등 이 셋업과 무관한 Kiro 설정까지 빠집니다.
+- 팀 공유가 필요하면 `.kiro/steering/`을 `.gitignore`에서 제거하여 커밋하고, PLAN.md/PROGRESS.md/BACKLOG.md는 개인별로 유지하는 것을 권장합니다.
 - BACKLOG.md를 팀과 공유하면 외부 의존성 차단 현황을 함께 추적할 수 있어 유용합니다. 팀 단위 운영을 원하면 BACKLOG.md만 별도로 커밋하는 전략도 가능합니다.
-- `.claude/skills/`와 `.claude/agents/`를 팀과 공유하려면 별도 브랜치로 관리하거나, `.gitignore`에서 `.claude/` 패턴을 제거하세요.
+- `.kiro/skills/`와 `.kiro/agents/`를 팀과 공유하려면 별도 브랜치로 관리하거나, `.gitignore`에서 해당 패턴을 제거하세요 (Kiro 문서도 팀이 같은 워크플로우를 쓰도록 `.kiro/skills/`의 버전 관리를 권장).
 
 ### 프로젝트 구조 변경 시
 
 - 프로젝트 구조(폴더명, 파일 위치)를 변경하면 **스킬/에이전트의 `## 참조` 경로가 깨집니다**. 구조 변경 후 `/manage-skills`를 실행하거나, 수동으로 경로를 업데이트하세요.
-- CLAUDE.md의 Folder Structure 섹션도 함께 갱신해야 합니다. 오래된 구조 정보는 AI의 판단을 오도합니다.
+- steering의 `structure.md`도 함께 갱신해야 합니다. 오래된 구조 정보는 AI의 판단을 오도합니다.
 
 ### 다른 AI 도구와의 관계
 
-- 이 셋업은 **Claude Code 전용**입니다. Cursor, GitHub Copilot, Windsurf 등 다른 AI 도구는 CLAUDE.md나 `.claude/skills/`를 인식하지 않습니다.
-- Cursor를 함께 사용하는 경우 `.cursorrules` 파일을 별도로 유지하세요. CLAUDE.md와 `.cursorrules`를 동기화하려면 수동으로 관리해야 합니다.
+- 이 셋업은 **Kiro용**입니다. steering과 `.kiro/agents/`는 다른 AI 도구가 인식하지 않습니다. Claude Code용 원본은 `main` 브랜치에 있습니다.
+- 여러 도구가 같은 규칙을 읽게 하려면 steering 대신 루트 `AGENTS.md`를 쓰는 방법이 있습니다. Kiro는 `AGENTS.md`를 항상 포함합니다 (inclusion 모드는 없음).
+- Cursor를 함께 사용하는 경우 `.cursorrules` 파일을 별도로 유지하세요. steering과 `.cursorrules`를 동기화하려면 수동으로 관리해야 합니다.
 
 ### 대규모 프로젝트
 
 - 파일 수가 수천 개인 모노레포에서는 Phase 1의 프로젝트 분석이 **오래 걸리거나 불완전**할 수 있습니다. 이 경우 분석 범위를 명시하세요:
   ```
-  이 프로젝트의 src/ 디렉토리만 분석하여 CLAUDE.md를 생성해줘. node_modules/와 dist/는 무시해.
+  이 프로젝트의 src/ 디렉토리만 분석하여 steering 파일을 생성해줘. node_modules/와 dist/는 무시해.
   ```
-- CLAUDE.md에 모든 폴더를 나열하지 마세요. 핵심 디렉토리만 포함하고 나머지는 생략합니다.
+- `structure.md`에 모든 폴더를 나열하지 마세요. 핵심 디렉토리만 포함하고 나머지는 생략합니다.
 
 ### 세션 간 상태 관리
 
-- **PLAN.md, PROGRESS.md, BACKLOG.md, `.claude/progress/`가 유일한 지속 상태**입니다. 이 파일들이 손상/삭제되면 작업 이력과 차단 작업 목록을 복구할 수 없습니다. 중요한 마일스톤 후에는 수동 백업을 권장합니다.
+- **PLAN.md, PROGRESS.md, BACKLOG.md, `.kiro/progress/`가 유일한 지속 상태**입니다. 이 파일들이 손상/삭제되면 작업 이력과 차단 작업 목록을 복구할 수 없습니다. 중요한 마일스톤 후에는 수동 백업을 권장합니다.
 - PROGRESS.md 월별 archive는 `/archive-progress` 실행 시점에만 분할됩니다. 자동 이동 전 항상 사용자 승인을 거치며, `--dry-run`으로 이동 대상을 먼저 확인할 수 있습니다.
-- 멀티 에이전트(여러 Claude Code 세션 병렬) 사용 시, PLAN.md의 `[~]` 잠금 규칙을 지키지 않으면 **같은 파일을 동시에 수정하는 충돌**이 발생할 수 있습니다.
+- 멀티 에이전트(여러 Kiro 세션 병렬) 사용 시, PLAN.md의 `[~]` 잠금 규칙을 지키지 않으면 **같은 파일을 동시에 수정하는 충돌**이 발생할 수 있습니다.
 
 ### PROMPT 파일 관리
 
-- `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`와 이 가이드(`CLAUDE_CODE_PROJECT_SETUP_GUIDE.md`)는 **셋업 시에만 참고하는 문서**입니다. 셋업 완료 후 프로젝트에 남겨둘 필요 없습니다.
+- `KIRO_PROJECT_SETUP_PROMPT.md`와 이 가이드(`README.md`)는 **셋업 시에만 참고하는 문서**입니다. 셋업 완료 후 프로젝트에 남겨둘 필요 없습니다.
 - 다른 프로젝트에서 재사용하려면 개인 디렉토리(`~/docs/` 등)에 보관하세요.
 
 ---
@@ -898,5 +946,6 @@ P2: 코드 리팩토링
 
 | 문서 | 위치 | 용도 |
 |------|------|------|
-| 셋업 프롬프트 (원본) | `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` | 8 Phase + Appendix A/B/C |
+| 셋업 프롬프트 (Kiro) | `KIRO_PROJECT_SETUP_PROMPT.md` | 8 Phase + Appendix A/B/C/D |
+| 셋업 프롬프트 (Claude Code 원본) | `main` 브랜치의 `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` | Claude Code용 원본 |
 | 이 사용 설명서 | `README.md` | 실전 사용법 + 복사-붙여넣기 프롬프트 |
