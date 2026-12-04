@@ -803,6 +803,7 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
 
 - inputs: task (prompt)
 - 레시피 기본 modelId: {계획 모델 ID}
+- 레시피 최상위에 `"effortLevel": "high"`를 지정한다. 검증·피드백 반영을 포함한 모든 단계가 상속하도록 단계별 `effortLevel`은 생략한다.
 - 산출물 디렉토리: .kiro/workflow-output/ (.gitignore에 추가)
 
 단계:
@@ -845,6 +846,7 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
 - 워크플로우 기능이 켜져 있어야 한다. 워크스페이스의 `.kiro/workflows/` 레시피는 워크스페이스를 신뢰(trust)한 뒤에 로드된다
 
 ### 핵심 원칙
+- **추론 강도**: 레시피 기본값은 `high`다. 한 단계에 다른 값을 지정하면 그 단계만 바뀐다. 모델이 `high`를 지원하지 않으면 Kiro는 해당 모델의 기본값을 쓴다 ([워크플로우 작성 문서](https://kiro.dev/docs/workflows/authoring/)).
 - **모델 결정 순서**: 단계 `modelId` → 레시피 `modelId` → 레시피를 실행한 부모 세션의 모델 → 단계 에이전트의 기본값. 에이전트 파일의 `model`은 순위가 가장 낮아 부모 세션 모델에 덮이므로, 모델을 고정하려면 **단계마다 `modelId`를 적는다**
 - **ID 확인 필수**: 없는 ID는 검사에서 경고만 나고 그 단계의 첫 모델 호출에서 실패한다 (대체 모델 없음). 실행 전에 채팅의 `/model`과 `validate_workflow`로 확인한다
 - **서브에이전트로는 대체하지 않는다**: IDE에서 커스텀 에이전트를 서브에이전트로 부를 때 `model` 필드가 무시된다는 이슈가 보고되어 있다 ([kirodotdev/Kiro#6637](https://github.com/kirodotdev/Kiro/issues/6637)). 모델 분담은 워크플로우 레시피로 한다
@@ -865,6 +867,7 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
 `.kiro/workflows/doc-section-review.workflow.json` 워크플로우 레시피를 만들어줘.
 
 - inputs: task (prompt — 쓸 섹션과 범위), doc_path (string — 반영할 분석서 경로)
+- 레시피 최상위에 `"effortLevel": "high"`를 지정한다. 검증·피드백 반영을 포함한 모든 단계가 상속하도록 단계별 `effortLevel`은 생략한다.
 - 산출물 디렉토리: .kiro/workflow-output/ (작업 중 사본)
 - 검증 단계용 읽기 전용 에이전트 .kiro/agents/doc-reviewer.md가 없으면 먼저 만들어 (tools: ["read", "shell"], 삭제·이동·설치 명령 deny)
 

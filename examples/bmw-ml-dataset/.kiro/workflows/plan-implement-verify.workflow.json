@@ -5,6 +5,7 @@
     "task": "prompt"
   },
   "modelId": "claude-opus-5.5",
+  "effortLevel": "high",
   "steps": [
     {
       "type": "step",

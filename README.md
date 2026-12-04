@@ -726,6 +726,8 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 
 계획·구현·피드백 판단은 Opus, 검증은 다른 모델(예: GPT 6.2 Astra)에 맡기는 레시피 `.kiro/workflows/plan-implement-verify.workflow.json`을 실행합니다. 빠른 시작·단계별 가이드로는 레시피가 만들어지지 않으므로 먼저 준비합니다.
 
+두 레시피의 기본 추론 강도는 `high`입니다. JSON 파일 맨 위에서 `modelId`와 같은 위치에 있는 `"effortLevel": "high"`가 공통 설정입니다. 단계별 `modelId`가 달라도 이 값을 상속하므로 실행할 때마다 별도 옵션을 줄 필요가 없습니다. 한 단계만 바꾸려면 그 단계에 `effortLevel`을 지정하세요. `high`를 지원하지 않는 모델은 해당 모델의 기본 강도로 실행됩니다. 이 설정은 일반 채팅에는 영향을 주지 않습니다.
+
 **준비 (한 번만)**
 1. 레시피 만들기: 상세 프롬프트 Phase 9의 프롬프트를 채팅에 붙여 넣거나, 예시(`examples/bmw-ml-dataset/.kiro/workflows/`)·템플릿(`templates/workflows/`)을 프로젝트 `.kiro/workflows/`에 복사합니다. 분석·문서형은 `doc-section-review`와 `templates/agents/doc-reviewer.md`를 함께 복사합니다
 2. 모델 ID 확인: 채팅에서 `/model`을 열어 레시피의 `modelId` 값이 목록에 있는지 봅니다. 없으면 그 단계의 `modelId`를 목록에 있는 값으로 바꿉니다
