@@ -439,6 +439,8 @@ Kiro가 description을 기반으로 자동 위임한다. 에이전트 선택기�
 ### 파일 구조
 `.kiro/agents/{agent-name}.md` (단일 마크다운 파일 — frontmatter는 설정, 본문은 시스템 프롬프트)
 
+- Markdown 에이전트 파일은 Kiro IDE와 Kiro CLI V3가 읽는다. CLI 2.x는 JSON 에이전트 파일(`.kiro/agents/{agent-name}.json`, 시스템 프롬프트는 `prompt` 필드)만 읽으므로, CLI 2.x를 쓰면 같은 내용을 JSON으로 만든다 ([설정 문서](https://kiro.dev/docs/custom-agents/configuration-reference/))
+
 ### YAML Frontmatter
 
 ---
@@ -852,7 +854,9 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
 - **서브에이전트로는 대체하지 않는다**: IDE에서 커스텀 에이전트를 서브에이전트로 부를 때 `model` 필드가 무시된다는 이슈가 보고되어 있다 ([kirodotdev/Kiro#6637](https://github.com/kirodotdev/Kiro/issues/6637)). 모델 분담은 워크플로우 레시피로 한다
 - **검증자는 판정만, 반영은 판단 단계가 결정**: 검증 모델의 오탐을 그대로 반영하지 않도록 triage가 근거를 확인하고, 거절 이유를 triage.md에 남긴다
 - **반복 상한**: `maxIterations: 3`, 상한에 닿으면 `pause`로 멈추고 사용자가 결정한다
-- **GPT 6.2 Astra 제약** (2026-12 기준 Kiro 문서):
+- **단계 에이전트**: `wf-planner`, `wf-coder`, `semantic_reviewer`는 Kiro에 내장된 레시피용 에이전트라 파일을 만들 필요가 없다. 워크플로우 기능이 켜져 있을 때만 쓸 수 있고, 목록은 클라이언트 버전에 따라 다르다. 커스텀 에이전트(예: `doc-reviewer`)를 쓰면 `.kiro/agents/`에 파일이 있어야 한다. `validate_workflow`는 모르는 에이전트 이름을 잡지 못하고 run을 시작할 때 실패하므로, 파일이 있는지 직접 확인한다 ([워크플로우 작성 문서](https://kiro.dev/docs/workflows/authoring/))
+- **Git이 아닌 폴더**: 코드형 verify는 `git diff HEAD`로 변경을 본다. Git 작업 폴더가 아니면 문서 검토형 변형을 쓰거나, implement 단계 시작 때 Phase 7의 `baseline.py create`로 작업 전 스냅샷(`.kiro/workflow-output/before.sha1`)을 만들고 verify가 `baseline.py check` 결과의 CHANGED·ADDED 파일을 검토 대상으로 삼도록 프롬프트를 바꾼다
+- **GPT 6.2 Astra 제약** (2026-12 기준 [Kiro 모델 문서](https://kiro.dev/docs/models/). 모델 ID는 공개 문서에 없으므로 `/model`로 확인):
   - Kiro Enterprise 조직 대상 Preview(Experimental)이며 접근이 제한됨. 관리자가 모델 승인 목록에 추가해야 보인다
   - Preview 모델은 "Kiro Excluded Model"이라 AWS Service Terms의 출력물 면책(50.10)이 적용되지 않음
   - 추론은 US 지역에서만 처리됨
@@ -869,7 +873,7 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
 - inputs: task (prompt — 쓸 섹션과 범위), doc_path (string — 반영할 분석서 경로)
 - 레시피 최상위에 `"effortLevel": "high"`를 지정한다. 검증·피드백 반영을 포함한 모든 단계가 상속하도록 단계별 `effortLevel`은 생략한다.
 - 산출물 디렉토리: .kiro/workflow-output/ (작업 중 사본)
-- 검증 단계용 읽기 전용 에이전트 .kiro/agents/doc-reviewer.md가 없으면 먼저 만들어 (tools: ["read", "shell"], 삭제·이동·설치 명령 deny)
+- 검증 단계용 읽기 전용 에이전트 .kiro/agents/doc-reviewer.md가 없으면 먼저 만들어 (tools: ["read"]만. 셸 없이 read_file·grep_search·file_search로 확인하고, 스크립트 검사는 작성·판단 단계가 실행)
 
 단계:
 1. plan — agent: wf-planner, modelId: {계획 모델 ID}
@@ -901,7 +905,7 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
 
 | 코드형 레시피와 다른 점 | 이유 |
 |------------------------|------|
-| 검증을 읽기 전용 커스텀 에이전트에 맡긴다 | 검증자가 문서나 소스를 고치지 못하게 설정으로 막음. 단 `shell`이 있으면 리다이렉트로 파일을 쓸 수는 있으므로 프롬프트 규칙도 함께 둔다. 완전히 막으려면 `tools: ["read"]`만 준다 (검사 스크립트는 실행 불가) |
+| 검증을 `tools: ["read"]`만 가진 커스텀 에이전트에 맡긴다 | 검증자가 문서나 소스를 고치지 못하게 설정으로 막음. `shell`을 주고 금지 명령 목록(deny)으로 막는 방식은 리다이렉트·`tee`·`sed -i` 등 쓰기 수단을 다 막을 수 없다. 읽기 도구(`read_file`, `grep_search`, `file_search`)로 근거 대조는 충분하고, 스크립트 검사는 write 도구가 있는 작성·판단 단계가 실행한다 |
 | 검증 결과를 파일 대신 응답 JSON으로 넘긴다 (`{{verify.output}}`) | 읽기 전용 에이전트는 결과 파일을 쓰지 않음. 단계는 응답을 마치면 끝나므로 send_message가 없어도 됨 |
 | 판단 기준이 "테스트 PASS"가 아니라 "근거 행이 주장과 맞는가" | 실행 환경이 없어도 판단할 수 있음 |
 | finalize 단계에서 확정본에 반영 | 작업 중 사본(`.kiro/workflow-output/`)과 제출 문서를 분리 |

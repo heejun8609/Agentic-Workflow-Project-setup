@@ -5,7 +5,7 @@
 | 템플릿 | 복사할 위치 | 관련 Phase | 쓰는 경우 |
 |--------|------------|-----------|----------|
 | `skills/verify-baseline-integrity/` | `.kiro/skills/verify-baseline-integrity/` | Phase 7 (4번) | Git이 아닌 작업 폴더, 특정 시점 소스를 기준으로 행 번호를 인용하는 분석 작업 |
-| `agents/doc-reviewer.md` | `.kiro/agents/doc-reviewer.md` | Phase 4 분석·문서형, Phase 9 변형 | 분석 문서를 소스와 대조해 독립 검토 (읽기 전용) |
+| `agents/doc-reviewer.md` | `.kiro/agents/doc-reviewer.md` | Phase 4 분석·문서형, Phase 9 변형 | 분석 문서를 소스와 대조해 독립 검토 (`tools: ["read"]`만) |
 | `workflows/doc-section-review.workflow.json` | `.kiro/workflows/doc-section-review.workflow.json` | Phase 9 변형 | 분석서 섹션을 작성 → 다른 모델로 검증 → 판단·반영 |
 
 ## 사용 순서
@@ -19,5 +19,6 @@
 ## 주의
 
 - `baseline.py`는 표준 라이브러리만 씁니다 (Python 3.9+). 실행 환경이 갖춰지지 않은 PC에서도 돕니다
-- `doc-reviewer`의 `tools`에 `shell`이 있으면 리다이렉트로 파일을 쓸 수는 있습니다. 삭제·이동 명령은 `deny`로 막고, 나머지는 프롬프트 규칙으로 막습니다. 완전히 막으려면 `tools: ["read"]`만 둡니다 (검사 스크립트는 실행 불가)
+- `doc-reviewer`는 `tools: ["read"]`만 씁니다. 셸이 없어 파일을 쓸 수 없고 스크립트도 실행하지 않습니다. 인용 행 존재·기준선 같은 스크립트 검사는 레시피의 draft·triage 단계가 실행합니다. `shell`을 주고 금지 명령 목록으로 막는 방식은 리다이렉트·`tee`·`sed -i` 같은 쓰기 수단을 다 막지 못하므로 쓰지 않습니다
+- Markdown 에이전트 파일은 Kiro IDE와 CLI V3가 읽습니다. CLI 2.x는 JSON 파일만 읽습니다
 - 레시피의 기본 모델(`claude-opus-5.5`, `gpt-6.2-astra`)은 예시입니다. GPT 6.2 Astra는 Kiro Enterprise Preview 모델이라 접근이 제한되고 비용 배수가 큽니다 (Phase 9 핵심 원칙 참고)

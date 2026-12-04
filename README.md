@@ -422,7 +422,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | — | 현재 활성 작업 없음 | — | — |
 ```
 
-> 전체 예시: [`examples/bmw-ml-dataset/.kiro/steering/`](examples/bmw-ml-dataset/.kiro/steering/), [`PLAN.md`](examples/bmw-ml-dataset/PLAN.md), [`BACKLOG.md`](examples/bmw-ml-dataset/BACKLOG.md), [`.kiro/progress/2025-03.md`](examples/bmw-ml-dataset/.kiro/progress/2025-03.md)
+> 전체 예시: [`examples/bmw-ml-dataset/.kiro/steering/`](examples/bmw-ml-dataset/.kiro/steering/), [`PLAN.md`](examples/bmw-ml-dataset/PLAN.md), [`PROGRESS.md`](examples/bmw-ml-dataset/PROGRESS.md), [`BACKLOG.md`](examples/bmw-ml-dataset/BACKLOG.md), [`.kiro/progress/2025-03.md`](examples/bmw-ml-dataset/.kiro/progress/2025-03.md)
 
 </details>
 
@@ -731,7 +731,7 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 **준비 (한 번만)**
 1. 레시피 만들기: 상세 프롬프트 Phase 9의 프롬프트를 채팅에 붙여 넣거나, 예시(`examples/bmw-ml-dataset/.kiro/workflows/`)·템플릿(`templates/workflows/`)을 프로젝트 `.kiro/workflows/`에 복사합니다. 분석·문서형은 `doc-section-review`와 `templates/agents/doc-reviewer.md`를 함께 복사합니다
 2. 모델 ID 확인: 채팅에서 `/model`을 열어 레시피의 `modelId` 값이 목록에 있는지 봅니다. 없으면 그 단계의 `modelId`를 목록에 있는 값으로 바꿉니다
-3. 검사: 채팅에 "`.kiro/workflows/<레시피>.workflow.json`을 validate_workflow로 검사하고 실행은 하지 마"라고 요청해 오류가 없는지 봅니다
+3. 검사: 채팅에 "`.kiro/workflows/<레시피>.workflow.json`을 validate_workflow로 검사하고 실행은 하지 마"라고 요청해 오류가 없는지 봅니다. `wf-planner`, `wf-coder`, `semantic_reviewer`는 Kiro 내장 에이전트라 파일이 필요 없습니다. 레시피가 쓰는 커스텀 에이전트(예: `doc-reviewer`)는 이 검사가 잡지 못하므로 `.kiro/agents/`에 파일이 있는지 직접 확인합니다
 4. Kiro 설정에서 워크플로우 기능이 켜져 있어야 하고, 워크스페이스를 신뢰(trust)해야 레시피가 로드됩니다
 
 **실행**
@@ -880,7 +880,9 @@ head -3 .kiro/steering/agent-rules.md
 - 레시피 파일이 프로젝트 `.kiro/workflows/`에 있는지, 파일 이름이 `*.workflow.json`인지 확인합니다
 - Kiro 설정에서 워크플로우 기능이 켜져 있는지, 워크스페이스를 신뢰(trust)했는지 확인합니다
 - `validate_workflow` 검사에서 모델 ID 경고가 나오면 `/model` 목록에 있는 ID로 바꿉니다. 없는 ID는 검사를 통과해도 그 단계에서 실패합니다
-- 레시피가 커스텀 에이전트(예: `doc-reviewer`)를 쓰면 `.kiro/agents/`에 그 파일이 있어야 합니다
+- 레시피가 커스텀 에이전트(예: `doc-reviewer`)를 쓰면 `.kiro/agents/`에 그 파일이 있어야 합니다. `validate_workflow`는 이 이름을 검사하지 않아, 파일이 없으면 run을 시작할 때 실패합니다
+- 코드형 레시피(`plan-implement-verify`)는 `git diff HEAD`로 변경을 봅니다. Git 작업 폴더가 아니면 문서 검토형을 쓰거나 상세 프롬프트 Phase 9 "Git이 아닌 폴더" 방법으로 바꿉니다
+- Kiro CLI 2.x는 Markdown 에이전트 파일(`.kiro/agents/*.md`)을 읽지 않습니다. CLI V3 또는 IDE를 쓰거나 JSON으로 만듭니다
 
 ### "스킬이 너무 많이 생성되었다"
 
