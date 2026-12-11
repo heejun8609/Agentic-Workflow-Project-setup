@@ -17,7 +17,7 @@
 | 최소 | "최소 셋업만 해줘" | Phase 0~2, 기본 스킬 3개(`status`, `auto-work`, `verify-implementation`), 셋업 확인만 실행한다. 나머지 추천은 최종 보고에 남긴다 |
 
 - 승인을 받을 수 없는 비대화 실행(`codex exec`)에서는 Phase 5 "공통 기본 스킬"과 Phase 4에서 판단한 유형의 기본 세트만 만든다. 프로젝트 특화 스킬·역할 추천과 Git 추적 방침(Phase 3)은 결정하지 않은 채 최종 보고에 "사용자 결정 필요"로 남긴다
-- `.agents/`와 `.codex/`는 `workspace-write` 샌드박스에서도 쓰기가 막히는 보호 경로다(Phase 0). 대화형이면 이 두 폴더를 만들고 쓰는 명령만 이유와 함께 승인을 요청한다. 승인을 받을 수 없으면(비대화 실행은 승인 요청을 바로 거절한다) 만들 파일 전부를 대상 프로젝트 루트의 패치 파일 `codex-setup.patch`로 남기고 `git apply --check`로 확인한다. 최종 보고에 적용 명령(`git apply codex-setup.patch`, Git이 아니면 `patch -p1 < codex-setup.patch`)을 적고, 적용 대기를 BACKLOG에 남긴다
+- `.agents/`와 `.codex/`는 `workspace-write` 샌드박스에서도 쓰기가 막히는 보호 경로다(Phase 0). 대화형이면 이 두 폴더를 만들고 쓰는 명령만 이유와 함께 승인을 요청한다. 승인을 받을 수 없으면(비대화 실행은 승인 요청을 바로 거절한다) AGENTS.md와 계획 문서까지 셋업 파일 전부를 대상 프로젝트 루트의 패치 파일 `codex-setup.patch` 하나로 남기고 `git apply --check`로 확인한다. 일부만 직접 쓰면 AGENTS.md가 아직 없는 스킬을 가리키게 된다. 셋업 확인은 임시 사본에 패치를 적용해 실행한다. 최종 보고에 적용 명령(`git apply codex-setup.patch`, Git이 아니면 `patch -p1 < codex-setup.patch`)을 적고, 적용 대기를 BACKLOG에 남긴다
 - `{placeholder}`는 대상 프로젝트에서 확인한 실제 값으로 바꾼다. 문서에 없는 날짜·담당자·작업 ID는 추측하지 않는다
 - 기존 문서와 기존 운영 규칙이 우선한다. 같은 역할의 파일이 있으면 아래 이름 대신 그 경로를 쓰고, 사용자의 내용을 보존해 필요한 부분만 병합한다
 - 다시 적용할 때는 이미 있는 산출물을 먼저 찾는다. 동등한 스킬·역할·문서는 새로 만들지 않고 갱신(UPDATE)을 제안한다
@@ -355,7 +355,7 @@ Phase 4에서 승인된 스킬과 역할을 만든다.
 
 최소 셋업은 이 중 `status`, `auto-work`, `verify-implementation`만 만든다.
 
-**스킬·역할은 하나씩 쓴다 (필수)**: 이 지침의 절을 잘라 붙이거나 반복문 스크립트로 여러 파일을 한꺼번에 찍어내지 않는다. 그렇게 만든 스킬은 템플릿 섹션(워크플로우, 결과 출력)이 빠지고, description이 "언제"만 남고, 스킬마다 같은 문장이 반복된다. 각 파일은 아래 템플릿의 섹션을 모두 채우고, 이 프로젝트에서 확인한 명령·경로·판단 기준을 넣는다. 다 만든 뒤 셋업 확인 1단계의 구조 점검을 실행한다.
+**스킬·역할은 하나씩 쓴다 (필수)**: 이 지침의 절을 잘라 붙이거나 반복문 스크립트로 여러 파일을 한꺼번에 찍어내지 않는다. 파일마다 템플릿의 모든 부분을 채운다. 제목과 도입부, 단계마다 하는 일과 쓸 명령, 검증 스킬의 PASS/FAIL 기준, "다음은 **문제가 아닙니다**:" 형식의 예외사항이 모두 있어야 한다. 절 제목만 두거나 단계를 한 줄로 줄이지 않는다. 그렇게 만든 스킬은 실행할 때 따를 절차가 없다. 다 만든 뒤 셋업 확인 1단계의 구조 점검을 실행한다.
 
 ### Part A: 스킬 생성 (`.agents/skills/`)
 
@@ -510,11 +510,12 @@ developer_instructions = """
 | 방식 | 명령·지시 | 쓰기 금지 | 모델 지정 | 맞는 경우 |
 |------|----------|----------|----------|----------|
 | 하위 에이전트 | 스킬·AGENTS.md에 "`{agent-name}` 역할 하위 에이전트로 새 컨텍스트에서 맡긴다"고 적음 | 지시문으로만 (같은 폴더에 쓸 수 있음) | 새 컨텍스트일 때 요청하면 가능 | 같은 세션 안에서 빠르게 맡길 때 |
-| 읽기 전용 별도 세션 | `codex exec --sandbox read-only --ephemeral -o {결과 파일} "{역할 지시문 + 작업}"` | 샌드박스로 강제 | `-m {모델 ID}` | 감사·검토처럼 쓰기를 확실히 막아야 할 때 |
+| 읽기 전용 별도 세션 | `codex exec --sandbox read-only --ephemeral -o {결과 파일} "{역할 지시문 + 작업}"` | 샌드박스로 강제 | `-m {모델 ID}`, `-c model_reasoning_effort={강도}` | 감사·검토처럼 쓰기를 확실히 막아야 할 때 |
 | 내장 리뷰 | 대화형 `/review`, 비대화형 `codex review` | 리뷰 전용 | 설정 따름 | 코드 변경 검토 |
 
 - Codex 세션 안에서 `codex exec`를 부르면 모델 호출에 네트워크가 필요해 샌드박스 승인 요청이 뜰 수 있다. 승인을 받거나 하위 에이전트 방식을 쓴다
 - 판정 형식을 고정하려면 `codex exec`에 `--output-schema {스키마 파일}`을 붙인다
+- `codex exec`는 추론 강도를 지정하지 않으면 모델 기본값을 쓴다. 기본값이 `low`인 모델이 있으므로(`codex debug models`의 `default_reasoning_level`) 검토·감사에는 `-c model_reasoning_effort=high`를 붙인다
 - 하위 에이전트는 본 세션이 AGENTS.md를 공유하지만 대화 내역은 새 컨텍스트에서 받지 않으므로, 지시문에 필요한 내용을 모두 넣는다
 
 #### 역할 지시문 템플릿 (`developer_instructions` 본문)
@@ -800,7 +801,7 @@ BACKLOG/PROGRESS 보관 점검 → PLAN.md 읽기 → 작업 선택 → **요구
 3. **verify-loop** — 최대 3회. 상한에 닿으면 멈추고 사용자가 정한다
    - 3-1 **verify** — 읽기 전용 새 세션으로 검토한다:
      ```bash
-     codex exec -m {검증 모델 ID} --sandbox read-only --ephemeral \
+     codex exec -m {검증 모델 ID} -c model_reasoning_effort=high --sandbox read-only --ephemeral \
        --output-schema .codex/workflow-output/review.schema.json \
        -o .codex/workflow-output/review-{N}.json \
        "plan.md의 수용 기준과 git diff HEAD(추적하지 않는 새 파일 포함)를 대조해 검토한다. 파일을 고치지 않는다. 이전 회차 triage.md에서 REJECT된 지적은 새 근거가 없으면 다시 내지 않는다."
@@ -843,14 +844,20 @@ BACKLOG/PROGRESS 보관 점검 → PLAN.md 읽기 → 작업 선택 → **요구
 
    ```bash
    for f in .agents/skills/*/SKILL.md; do
-     for h in '## 실행 시점' '## 참조' '## 워크플로우' '### Step 1' '## 결과 출력' '## 예외사항'; do
+     for h in '# ' '## 실행 시점' '## 참조' '## 워크플로우' '### Step 1:' '## 결과 출력' '## 예외사항'; do
        grep -q "^$h" "$f" || echo "FAIL $f: '$h' 없음"
      done
+     grep -q '문제가 아닙니다' "$f" || echo "FAIL $f: 예외사항 형식이 다름"
+     case "$f" in */verify-*) grep -q 'PASS' "$f" || echo "FAIL $f: PASS/FAIL 기준 없음" ;; esac
+     awk '/^#/ { if (p) print "FAIL " FILENAME ": 설명 없는 단계 " p; p = ($0 ~ /^### Step/) ? $0 : ""; next }
+          NF { p = "" }
+          END { if (p) print "FAIL " FILENAME ": 설명 없는 단계 " p }' "$f"
    done
    for f in .codex/agents/*.toml; do
-     for h in 'name = ' 'description = ' 'developer_instructions = ' '## 실행 시점' '## 참조' '## 워크플로우' '## 예외사항'; do
+     for h in 'name = ' 'description = ' 'developer_instructions = ' '# ' '## 실행 시점' '## 참조' '## 워크플로우' '### 1\.' '## 예외사항'; do
        grep -q "^$h" "$f" || echo "FAIL $f: '$h' 없음"
      done
+     grep -q '문제가 아닙니다' "$f" || echo "FAIL $f: 예외사항 형식이 다름"
    done
    ```
 
