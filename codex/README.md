@@ -1,17 +1,17 @@
 # Codex 프로젝트 셋업
 
-이 브랜치를 Codex에 공유하면 현재 열린 프로젝트에 작업 지침, 계획 문서, 반복 작업 스킬을 구성하고 첫 작업 한 건으로 검증할 수 있습니다. 동작은 Codex CLI 0.177.1(2026-12)에서 확인했습니다.
+이 폴더를 Codex에 공유하면 현재 열린 프로젝트에 작업 지침, 계획 문서, 반복 작업 스킬을 구성하고 첫 작업 한 건으로 검증할 수 있습니다. 동작은 Codex CLI 0.177.1(2026-12)에서 확인했습니다.
 
 ## 시작하기
 
 셋업할 프로젝트의 **루트 폴더**에서 Codex를 열고 아래 요청을 보내세요. Codex는 시작 폴더부터 Git 루트까지의 AGENTS.md와 스킬만 읽습니다. Git 작업 트리가 아닌 폴더에서는 시작 폴더의 것만 읽으므로, 하위 폴더에서 시작하면 루트의 지침과 스킬이 빠집니다.
 
 ```text
-https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/codex/project-setup
-이 브랜치의 CODEX_PROJECT_SETUP_PROMPT.md를 읽고 현재 열린 프로젝트에 적용해줘. 기존 규칙과 진행 기록을 보존하고, 셋업 검증 한 건까지 실행한 뒤 결과를 알려줘.
+https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/main/codex
+이 폴더의 CODEX_PROJECT_SETUP_PROMPT.md를 읽고 현재 열린 프로젝트에 적용해줘. 기존 규칙과 진행 기록을 보존하고, 셋업 검증 한 건까지 실행한 뒤 결과를 알려줘.
 ```
 
-빈 폴더라면 프로젝트 목표를 한 문장 덧붙이세요. 링크를 열지 못하면 원문 주소(`https://raw.githubusercontent.com/heejun8609/Agentic-Workflow-Project-setup/codex/project-setup/CODEX_PROJECT_SETUP_PROMPT.md`)를 대신 주세요. 네트워크가 막힌 환경에서는 [실행 프롬프트](./CODEX_PROJECT_SETUP_PROMPT.md)를 내려받아 대상 프로젝트 세션에 첨부하고 같은 요청을 보내세요.
+빈 폴더라면 프로젝트 목표를 한 문장 덧붙이세요. 링크를 열지 못하면 원문 주소(`https://raw.githubusercontent.com/heejun8609/Agentic-Workflow-Project-setup/main/codex/CODEX_PROJECT_SETUP_PROMPT.md`)를 대신 주세요. 네트워크가 막힌 환경에서는 [실행 프롬프트](./CODEX_PROJECT_SETUP_PROMPT.md)를 내려받아 대상 프로젝트 세션에 첨부하고 같은 요청을 보내세요.
 
 ## 셋업 후 확인
 
@@ -27,7 +27,7 @@ https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/codex/project-
 
 새 프로젝트에서는 AGENTS.md, PLAN.md, BACKLOG.md, PROGRESS.md와 프로젝트 스킬 세 개를 구성합니다. 기존 프로젝트에서는 같은 역할의 파일을 재사용하므로 최종 보고에 나온 실제 경로를 확인하세요.
 
-## main(Claude Code판)과 다른 점
+## Claude Code판과 다른 점
 
 | Claude Code판 | Codex판 | 비고 |
 | --- | --- | --- |
@@ -49,4 +49,4 @@ https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/codex/project-
 
 ## 다른 도구판
 
-이 브랜치에는 Codex 셋업에 쓰는 파일만 둡니다. Claude Code판(`CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`, 예시 `examples/bmw-ml-dataset/`)은 [main](https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/main) 브랜치에, Kiro판은 [kiro](https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/kiro) 브랜치에 있습니다.
+이 폴더에는 Codex 셋업에 쓰는 파일만 둡니다. Claude Code판은 [`claude-code/`](../claude-code/), Kiro판은 [`kiro/`](../kiro/)에 있습니다. 도구 고르기는 [저장소 README](../README.md)를 보세요.

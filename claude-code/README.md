@@ -1,6 +1,8 @@
 # Claude Code Project Setup Guide
 
-> `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` 사용 설명서
+> `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` 사용 설명서 (Claude Code 버전, 저장소의 `claude-code/` 폴더)
+>
+> Kiro판은 [`kiro/`](../kiro/), Codex판은 [`codex/`](../codex/)에 있습니다. 도구 고르기는 [저장소 README](../README.md)를 보세요.
 
 ---
 

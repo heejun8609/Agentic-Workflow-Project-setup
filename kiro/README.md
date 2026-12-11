@@ -1,8 +1,8 @@
 # Kiro Project Setup Guide
 
-> `KIRO_PROJECT_SETUP_PROMPT.md` 사용 설명서 (Kiro 버전, `kiro` 브랜치)
+> `KIRO_PROJECT_SETUP_PROMPT.md` 사용 설명서 (Kiro 버전, 저장소의 `kiro/` 폴더)
 >
-> Claude Code용 원본은 `main` 브랜치에 있습니다. 두 버전의 차이는 [FAQ: Claude Code 원본과 무엇이 다른가?](#q-claude-code-원본과-무엇이-다른가)를 참고하세요.
+> Claude Code용 원본은 [`claude-code/`](../claude-code/), Codex판은 [`codex/`](../codex/)에 있습니다. 두 버전의 차이는 [FAQ: Claude Code 원본과 무엇이 다른가?](#q-claude-code-원본과-무엇이-다른가)를 참고하세요.
 
 ---
 
@@ -85,7 +85,7 @@
 
 | 항목 | 설명 |
 |------|------|
-| **Kiro 전용 구성** | steering(`.kiro/steering/`)과 에이전트(`.kiro/agents/`)는 Kiro 형식이라 다른 AI 도구는 인식하지 않음. 스킬은 Agent Skills 표준이라 이식 가능하지만, Claude Code 원본과는 frontmatter·`$ARGUMENTS` 처리가 다름 (Claude Code 버전은 `main` 브랜치) |
+| **Kiro 전용 구성** | steering(`.kiro/steering/`)과 에이전트(`.kiro/agents/`)는 Kiro 형식이라 다른 AI 도구는 인식하지 않음. 스킬은 Agent Skills 표준이라 이식 가능하지만, Claude Code 원본과는 frontmatter·`$ARGUMENTS` 처리가 다름 (Claude Code 버전은 `claude-code/` 폴더) |
 | **초기 토큰 소비** | 전체 셋업에 50K~100K+ 토큰을 소비하며, 스킬이 많을수록 매 세션 시스템 프롬프트도 커짐 |
 | **AI 생성물 편차** | 프로젝트 복잡도와 코드 품질에 따라 PLAN.md, 스킬의 정확도가 달라질 수 있음 |
 | **수동 유지보수 필요** | 프로젝트 구조(폴더명, 파일 위치) 변경 시 스킬의 참조 경로를 직접 갱신해야 함 |
@@ -124,7 +124,8 @@
 
 ```bash
 # 셋업할 프로젝트 폴더 밖에 받는다 (예: 홈 폴더)
-git clone -b kiro https://github.com/heejun8609/claude-code-project-setup.git ~/kiro-setup-guide
+git clone https://github.com/heejun8609/Agentic-Workflow-Project-setup.git ~/agentic-setup-guide
+# Kiro판은 ~/agentic-setup-guide/kiro/ 에 있다
 ```
 
 - 비공개 저장소이면 저장소 소유자에게 접근 권한을 받은 뒤 받습니다
@@ -1009,7 +1010,7 @@ P2: 코드 리팩토링
 
 **A:** 작업 관리 방식(PLAN/PROGRESS/BACKLOG), 품질 기준, 스킬·에이전트 구성은 같습니다. 파일 위치와 형식만 Kiro에 맞췄습니다:
 
-| Claude Code (`main` 브랜치) | Kiro (`kiro` 브랜치) |
+| Claude Code (`claude-code/`) | Kiro (`kiro/`) |
 |-----------------------------|----------------------|
 | `CLAUDE.md` | `.kiro/steering/` product·tech·structure·agent-rules.md (`inclusion: always`) |
 | `.claude/references/` | `.kiro/steering/` (`inclusion: manual`) |
@@ -1061,7 +1062,7 @@ P2: 코드 리팩토링
 
 ### 다른 AI 도구와의 관계
 
-- 이 셋업은 **Kiro용**입니다. steering과 `.kiro/agents/`는 다른 AI 도구가 인식하지 않습니다. Claude Code용 원본은 `main` 브랜치에 있습니다.
+- 이 셋업은 **Kiro용**입니다. steering과 `.kiro/agents/`는 다른 AI 도구가 인식하지 않습니다. Claude Code용 원본은 저장소의 `claude-code/` 폴더에 있습니다.
 - 여러 도구가 같은 규칙을 읽게 하려면 steering 대신 루트 `AGENTS.md`를 쓰는 방법이 있습니다. Kiro는 `AGENTS.md`를 항상 포함합니다 (inclusion 모드는 없음).
 - Cursor를 함께 사용하는 경우 `.cursorrules` 파일을 별도로 유지하세요. steering과 `.cursorrules`를 동기화하려면 수동으로 관리해야 합니다.
 
@@ -1093,5 +1094,5 @@ P2: 코드 리팩토링
 | 셋업 프롬프트 (Kiro) | `KIRO_PROJECT_SETUP_PROMPT.md` | 8 Phase + 선택 Phase 9 (모델 분담 워크플로우) + Appendix A/B/C/D |
 | 모델 분담 레시피 예시 | `examples/bmw-ml-dataset/.kiro/workflows/plan-implement-verify.workflow.json` | 계획·구현·판단 Opus 5.5 / 검증 GPT 6.2 Astra |
 | 분석·문서형 템플릿 | [`templates/`](templates/) | 기준선 검사 스킬, 읽기 전용 검토 에이전트, 문서 검토형 레시피 |
-| 셋업 프롬프트 (Claude Code 원본) | `main` 브랜치의 `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md` | Claude Code용 원본 |
+| 셋업 프롬프트 (Claude Code 원본) | [`../claude-code/CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`](../claude-code/CLAUDE_CODE_PROJECT_SETUP_PROMPT.md) | Claude Code용 원본 |
 | 이 사용 설명서 | `README.md` | 실전 사용법 + 복사-붙여넣기 프롬프트 |

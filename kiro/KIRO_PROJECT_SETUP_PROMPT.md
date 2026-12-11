@@ -2,7 +2,7 @@
 
 > **범용 프로젝트 설정 프롬프트** — 어떤 프로젝트에든 적용 가능한 Kiro AI 에이전트 환경 구축 가이드.
 > 아래 프롬프트를 순서대로 Kiro 채팅에 입력하면, AI가 프로젝트를 분석하고 steering/스킬/에이전트/워크플로우를 자동 구축합니다.
-> Claude Code 원본은 `main` 브랜치의 `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`에 있습니다.
+> Claude Code 원본은 같은 저장소 `claude-code/` 폴더의 `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`에 있습니다.
 
 ---
 
