@@ -30,9 +30,9 @@ git clone https://github.com/heejun8609/Agentic-Workflow-Project-setup.git ~/age
 | 프로젝트 지침 | `CLAUDE.md` (`@파일` import 가능) | `.kiro/steering/*.md` (`inclusion` 모드) | `AGENTS.md` (import·링크를 펼치지 않음, 합계 32 KiB) |
 | 스킬 위치 | `.claude/skills/<이름>/SKILL.md` | `.kiro/skills/<이름>/SKILL.md` | `.agents/skills/<이름>/SKILL.md` |
 | 스킬 호출 | `/이름` | `/이름` | `$이름`, 목록은 `/skills` |
-| 검토 역할 | `.claude/agents/*.md` | `.kiro/agents/*.md` | 하위 에이전트, `.codex/agents/*.toml`, 읽기 전용 `codex exec` |
-| 모델 분담 워크플로우 | — | `.kiro/workflows/*.workflow.json` (선택 Phase 9) | — |
-| 진행 기록 보관 | `.claude/progress/` | `.kiro/progress/` | 기존 위치를 따르거나 새로 정함 |
+| 검토 역할 | `.claude/agents/*.md` | `.kiro/agents/*.md` | `.codex/agents/*.toml` + 하위 에이전트, 읽기 전용 `codex exec` |
+| 모델 분담 워크플로우 | — | `.kiro/workflows/*.workflow.json` (선택 Phase 9) | 오케스트레이터 스킬 + `codex exec -m` (선택 Phase 9) |
+| 진행 기록 보관 | `.claude/progress/` | `.kiro/progress/` | `.agents/progress/` |
 
 ## 유지보수 규칙
 
