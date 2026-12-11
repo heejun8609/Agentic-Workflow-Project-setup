@@ -70,11 +70,11 @@
 
 | 항목 | 설명 |
 |------|------|
-| **Claude Code 전용** | Cursor, Copilot, Windsurf 등 다른 AI 도구는 CLAUDE.md나 `.claude/skills/`를 인식하지 않음 |
+| **Claude Code 전용 구성** | `.claude/agents/`, hooks, CLAUDE.md의 `@` import는 Claude Code 동작이라 다른 AI 도구에서 같게 동작한다고 보장하지 않음. 다른 도구가 CLAUDE.md나 `.claude/skills/`를 읽는지는 도구마다 다름 (Kiro판은 `kiro/`, Codex판은 `codex/` 폴더) |
 | **초기 토큰 소비** | 전체 셋업에 50K~100K+ 토큰을 소비하며, 스킬이 많을수록 매 세션 시스템 프롬프트도 커짐 |
 | **AI 생성물 편차** | 프로젝트 복잡도와 코드 품질에 따라 PLAN.md, 스킬의 정확도가 달라질 수 있음 |
 | **수동 유지보수 필요** | 프로젝트 구조(폴더명, 파일 위치) 변경 시 스킬의 참조 경로를 직접 갱신해야 함 |
-| **멀티 에이전트 충돌** | 병렬 세션의 파일 잠금이 규칙 기반(PLAN.md의 `[~]` 표기)이라 완벽한 동시성 제어는 아님 |
+| **멀티 에이전트 충돌** | 병렬 세션·도구의 파일 잠금이 규칙 기반(PLAN.md의 `[~]` 표기)이라 완벽한 동시성 제어는 아님 |
 | **자율 루프 리스크** | auto-work가 코드를 자율 수정하므로, 검토 없이 사용하면 의도하지 않은 변경이 남을 수 있음 |
 | **Graphify 외부 의존** | 지식 그래프 연동은 별도 CLI(`uv tool install graphifyy` 또는 `pipx`) 설치가 필요한 **선택 기능** — 미설치 시 grep/read 기반으로 동작하며, 코드 변경 시 그래프가 stale해질 수 있고 문서·이미지 추출은 모델 토큰을 소비함 |
 
@@ -872,8 +872,9 @@ P2: 코드 리팩토링
 
 ### 다른 AI 도구와의 관계
 
-- 이 셋업은 **Claude Code 전용**입니다. Cursor, GitHub Copilot, Windsurf 등 다른 AI 도구는 CLAUDE.md나 `.claude/skills/`를 인식하지 않습니다.
-- Cursor를 함께 사용하는 경우 `.cursorrules` 파일을 별도로 유지하세요. CLAUDE.md와 `.cursorrules`를 동기화하려면 수동으로 관리해야 합니다.
+- 이 셋업은 **Claude Code용**입니다. `.claude/agents/`, hooks, `@` import는 Claude Code 동작이라 다른 도구에서 같게 동작하지 않을 수 있습니다. Kiro판은 저장소의 `kiro/`, Codex판은 `codex/` 폴더에 있습니다.
+- 한 프로젝트에서 여러 도구를 함께 쓰면 **규칙 원본은 한 곳**에 둡니다. 원본(예: 루트 `AGENTS.md`)이 있으면 CLAUDE.md는 `@AGENTS.md`처럼 원본을 불러오고 Claude Code에서만 다른 점만 적습니다. 같은 규칙을 두 곳에서 고치면 한쪽만 바뀌어 어긋납니다.
+- 여러 도구가 같은 작업 공간에서 동시에 일하면(예: 터미널 여러 개에 도구별 세션을 띄울 때) PLAN의 담당 표시에 도구 이름을 넣고(`[~] (claude-code)`), 다른 도구가 잡은 항목과 그 파일은 건드리지 않습니다. 공유 문서는 저장 직전에 다시 읽습니다.
 
 ### 대규모 프로젝트
 
@@ -887,11 +888,11 @@ P2: 코드 리팩토링
 
 - **PLAN.md, PROGRESS.md, BACKLOG.md, `.claude/progress/`가 유일한 지속 상태**입니다. 이 파일들이 손상/삭제되면 작업 이력과 차단 작업 목록을 복구할 수 없습니다. 중요한 마일스톤 후에는 수동 백업을 권장합니다.
 - PROGRESS.md 월별 archive는 `/archive-progress` 실행 시점에만 분할됩니다. 자동 이동 전 항상 사용자 승인을 거치며, `--dry-run`으로 이동 대상을 먼저 확인할 수 있습니다.
-- 멀티 에이전트(여러 Claude Code 세션 병렬) 사용 시, PLAN.md의 `[~]` 잠금 규칙을 지키지 않으면 **같은 파일을 동시에 수정하는 충돌**이 발생할 수 있습니다.
+- 멀티 에이전트(여러 Claude Code 세션 또는 다른 도구 세션 병렬) 사용 시, PLAN.md의 `[~]` 잠금 규칙을 지키지 않으면 **같은 파일을 동시에 수정하는 충돌**이 발생할 수 있습니다.
 
 ### PROMPT 파일 관리
 
-- `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`와 이 가이드(`CLAUDE_CODE_PROJECT_SETUP_GUIDE.md`)는 **셋업 시에만 참고하는 문서**입니다. 셋업 완료 후 프로젝트에 남겨둘 필요 없습니다.
+- `CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`와 이 가이드(`README.md`)는 **셋업 시에만 참고하는 문서**입니다. 셋업 완료 후 프로젝트에 남겨둘 필요 없습니다.
 - 다른 프로젝트에서 재사용하려면 개인 디렉토리(`~/docs/` 등)에 보관하세요.
 
 ---
