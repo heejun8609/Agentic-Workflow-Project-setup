@@ -47,6 +47,6 @@ https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/codex/project-
 | `codex exec`가 실행되지 않는다 | Git 작업 트리가 아니면 `--skip-git-repo-check`를 붙이세요 |
 | `.codex/agents/`의 역할이 적용되지 않는다 | 역할 파일에 `name`, `description`, `developer_instructions`가 모두 있는지 확인하세요. 프로젝트 `.codex/config.toml`은 신뢰한 프로젝트에서만 적용되므로 신뢰 설정도 확인하세요 |
 
-## 이 브랜치의 다른 파일
+## 다른 도구판
 
-`CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`와 `examples/bmw-ml-dataset/`는 main에서 이어받은 Claude Code판 자료입니다. Codex 셋업에는 쓰지 않습니다.
+이 브랜치에는 Codex 셋업에 쓰는 파일만 둡니다. Claude Code판(`CLAUDE_CODE_PROJECT_SETUP_PROMPT.md`, 예시 `examples/bmw-ml-dataset/`)은 [main](https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/main) 브랜치에, Kiro판은 [kiro](https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/kiro) 브랜치에 있습니다.
