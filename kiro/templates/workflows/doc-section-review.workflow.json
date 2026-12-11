@@ -1,0 +1,68 @@
+{
+  "name": "doc-section-review",
+  "description": "분석서 섹션 1개를 계획·작성 → 읽기 전용 에이전트의 독립 검증 → 피드백 판단·반영 루프로 만든 뒤 분석서에 반영 (작성·판단과 검증에 다른 모델)",
+  "inputs": {
+    "task": "prompt",
+    "doc_path": "string"
+  },
+  "modelId": "claude-opus-5.5",
+  "effortLevel": "high",
+  "steps": [
+    {
+      "type": "step",
+      "id": "plan",
+      "agent": "wf-planner",
+      "modelId": "claude-opus-5.5",
+      "prompt": "다음 분석서 섹션을 쓰기 위한 계획을 세워라. 문서와 소스는 수정하지 말고 계획만 .kiro/workflow-output/plan.md에 써라.\n\n섹션: {{task}}\n\n1. .kiro/steering/의 always steering과 project-conventions.md, PLAN.md를 읽는다. 작업 리스트 문서가 steering에 적혀 있으면 이 섹션의 완료 기준을 그 문서에서 찾는다.\n2. 기준선 검사 스킬(.kiro/skills/verify-baseline-integrity/)이 있으면 그 스킬의 검사 명령을 실행한다. FAIL이면 계획을 쓰지 말고 send_message severity error로 바뀐 파일 목록을 보고한다.\n3. plan.md에는 읽을 파일과 행 범위, 답해야 할 질문(완료 기준을 질문 형태로), 실행해야만 알 수 있어 '미측정'으로 둘 항목을 쓴다.\n\n완료 기준을 정할 수 없으면 send_message severity warning으로 질문하고 답을 받은 뒤 계속한다. 마지막 응답은 plan.md 경로와 질문 목록이다.",
+      "artifacts": {
+        "plan": ".kiro/workflow-output/plan.md"
+      }
+    },
+    {
+      "type": "step",
+      "id": "draft",
+      "agent": "wf-coder",
+      "modelId": "claude-opus-5.5",
+      "prompt": "{{artifacts.plan}}의 계획대로 분석서 섹션 초안을 .kiro/workflow-output/section.md에 써라.\n\n- 시작 전에 이전 실행이 남긴 .kiro/workflow-output/triage.json, triage.md가 있으면 삭제한다 (plan.md는 남긴다).\n- 분석 대상 소스는 읽기만 하고 수정하지 않는다. 비용·외부 호출이 생기는 실행은 하지 않는다.\n- 근거 표기·확인 수준·문체는 .kiro/steering/project-conventions.md를 따른다. 주장마다 `파일` N행 근거와 확인 수준(정적 확인 / 실행 확인 필요 / 미측정 / 미확인)을 붙인다.\n- 설정·토큰 파일의 값은 열지 않는다. git commit/push 하지 않는다.\n- 문서 검증 스킬(.kiro/skills/verify-*/)이 있으면 section.md에 실행하고 FAIL을 고친다.\n\n마지막 응답은 섹션 요약(답한 질문, 미확인 사항, 개선 후보)과 문서 검증 결과다.",
+      "artifacts": {
+        "section": ".kiro/workflow-output/section.md"
+      }
+    },
+    {
+      "type": "repeat",
+      "id": "review-loop",
+      "maxIterations": 3,
+      "onMaxIterations": "pause",
+      "stopCondition": {
+        "fileCheck": {
+          "path": ".kiro/workflow-output/triage.json",
+          "jsonPath": "done",
+          "value": true
+        }
+      },
+      "steps": [
+        {
+          "type": "step",
+          "id": "verify",
+          "agent": "doc-reviewer",
+          "modelId": "gpt-6.2-astra",
+          "prompt": "분석서 섹션 초안 {{artifacts.section}}을 독립 검토하라. 기준은 {{artifacts.plan}}의 질문이다. 어떤 파일도 수정하거나 새로 쓰지 않는다.\n\n- 기계 검사 결과: 너는 읽기 도구만 있어 스크립트를 실행할 수 없다. 기준선 결과는 계획 단계 보고({{plan.output}}), 1회차 문서 검증 결과는 작성 단계 보고({{draft.output}})에 있다. 2회차부터는 .kiro/workflow-output/triage.json의 checkPassed와 triage.md를 본다. 기준선이 FAIL이면 그 사실을 첫 finding(high)으로 낸다.\n- 숫자가 있는 주장(개수, 횟수, 기본값)과 결함·차단 사유 주장을 먼저 소스 행과 대조한다. 반환값 개수 같은 주장은 모든 반환 경로를 확인한다.\n- 이전 회차 판단 기록 .kiro/workflow-output/triage.md가 있으면 읽고, 이미 REJECT된 지적은 새 근거가 없으면 다시 내지 않는다.\n- 계획 범위 밖의 제안은 severity low로만 남긴다.\n\n최종 응답은 다른 설명 없이 아래 JSON 하나만 출력한다 (코드 블록 없이):\n{\"verdict\": \"APPROVED\" | \"CHANGES_REQUESTED\", \"findings\": [{\"id\": \"R1\", \"severity\": \"high\" | \"medium\" | \"low\", \"location\": \"섹션 내 위치\", \"issue\": \"지적\", \"evidence\": \"`파일` N행: 실제 내용 요약\", \"suggestion\": \"수정 문장\"}], \"checked_claims\": 0}"
+        },
+        {
+          "type": "step",
+          "id": "triage",
+          "agent": "wf-coder",
+          "modelId": "claude-opus-5.5",
+          "prompt": "아래 독립 검토 결과의 지적마다 반영 여부를 판단하고 반영하라. 검토자의 주장을 그대로 믿지 말고 소스 행을 직접 읽어 판단한다.\n\n검토 결과:\n{{verify.output}}\n\n1. 지적마다 근거 행을 직접 읽고 하나로 판정한다:\n   - ACCEPT: 근거가 맞고 {{artifacts.plan}}의 질문이나 project-conventions.md 규칙에 비춰 고쳐야 함\n   - REJECT: 근거가 틀림, 행을 잘못 읽음, 이미 반영됨\n   - DEFER: 맞는 지적이지만 이번 섹션 범위 밖\n2. ACCEPT만 {{artifacts.section}}에 최소 수정으로 반영한다. 분석 대상 소스는 수정하지 않는다.\n3. 문서 검증 스킬이 있으면 다시 실행해 PASS를 확인한다 (없으면 checkPassed를 true로 둔다).\n4. .kiro/workflow-output/triage.md에 이번 회차 표(| ID | 판정 | 이유(근거 행) | 수정 위치 |)를 추가한다. DEFER는 PLAN.md 후보로 표에만 적고 PLAN.md를 직접 고치지 않는다.\n5. .kiro/workflow-output/triage.json을 {\"verdict\": \"검토 판정\", \"accepted\": 0, \"rejected\": 0, \"deferred\": 0, \"checkPassed\": true, \"done\": false} 형식으로 덮어쓴다. done은 accepted가 0이고 checkPassed가 true일 때만 true다. 검토 결과가 JSON으로 읽히지 않으면 done을 false로 두고 그 사실을 triage.md에 적는다.\n\n마지막 응답은 판정 요약(ACCEPT/REJECT/DEFER 개수와 주요 이유)과 done 값이다."
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "id": "finalize",
+      "agent": "wf-coder",
+      "modelId": "claude-opus-5.5",
+      "prompt": "검토 루프를 마친 {{artifacts.section}}을 분석서 {{doc_path}}에 반영하라.\n\n1. 분석서가 없으면 섹션 제목 위에 문서 제목 한 줄을 두고 새로 만든다.\n2. section.md의 첫 제목과 같은 제목의 섹션이 있으면 그 섹션만 바꾸고, 없으면 끝에 추가한다. 다른 섹션은 건드리지 않는다.\n3. 문서 검증 스킬이 있으면 분석서 전체에 실행해 PASS를 확인한다.\n4. PROGRESS.md 이번 달 세션 요약에 기록을 추가한다: 수행 작업({{task}}), 변경 파일, 사용한 워크플로우(doc-section-review)와 회차별 ACCEPT/REJECT/DEFER 수(.kiro/workflow-output/triage.md), 문서 검증 결과, DEFER 항목. PLAN.md에서 이 섹션에 해당하는 줄을 지운다.\n5. git commit/push 하지 않는다. 분석 대상 소스는 수정하지 않는다.\n\n마지막 응답은 분석서의 반영 위치, 문서 검증 결과, PROGRESS·PLAN 변경 내용이다."
+    }
+  ]
+}

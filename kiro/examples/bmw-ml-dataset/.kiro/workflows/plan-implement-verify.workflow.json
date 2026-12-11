@@ -1,0 +1,60 @@
+{
+  "name": "plan-implement-verify",
+  "description": "계획·구현은 Claude Opus 5.5, 검증은 GPT 6.2 Astra, 검증 피드백의 반영 여부 판단과 반영은 다시 Opus 5.5가 맡는 루프",
+  "inputs": {
+    "task": "prompt"
+  },
+  "modelId": "claude-opus-5.5",
+  "effortLevel": "high",
+  "steps": [
+    {
+      "type": "step",
+      "id": "plan",
+      "agent": "wf-planner",
+      "modelId": "claude-opus-5.5",
+      "prompt": "다음 작업의 구현 계획을 세워라. 소스 파일은 수정하지 말고 계획만 .kiro/workflow-output/plan.md에 써라.\n\n작업: {{task}}\n\n먼저 .kiro/steering/의 product.md, tech.md, structure.md, agent-rules.md와 PLAN.md를 읽어라. 계획에는 변경할 파일, 단계별 작업, 수용 기준(무엇이 충족되면 완료인가), 실행할 테스트 명령(tech.md 기준)을 넣는다. 요구사항이 모호해 수용 기준을 정할 수 없으면 send_message severity warning으로 질문하고, 답을 받은 뒤 계속한다. 마지막 응답은 plan.md 경로와 수용 기준 요약이다.",
+      "artifacts": {
+        "plan": ".kiro/workflow-output/plan.md"
+      }
+    },
+    {
+      "type": "step",
+      "id": "implement",
+      "agent": "wf-coder",
+      "modelId": "claude-opus-5.5",
+      "prompt": "{{artifacts.plan}}의 계획대로 구현하라.\n\n1. 시작 전에 이전 실행이 남긴 .kiro/workflow-output/review.json, review.md, triage.json, triage.md가 있으면 삭제한다 (plan.md는 남긴다).\n2. 계획의 단계를 구현하고 tech.md의 테스트 명령을 실행해 전체 PASS를 확인한다.\n3. .kiro/steering/agent-rules.md의 규칙을 따른다. git commit과 push는 하지 않는다.\n\n마지막 응답은 변경·추가한 파일 목록과 테스트 명령·결과다."
+    },
+    {
+      "type": "repeat",
+      "id": "verify-loop",
+      "maxIterations": 3,
+      "onMaxIterations": "pause",
+      "stopCondition": {
+        "fileCheck": {
+          "path": ".kiro/workflow-output/triage.json",
+          "jsonPath": "done",
+          "value": true
+        }
+      },
+      "steps": [
+        {
+          "type": "step",
+          "id": "verify",
+          "agent": "semantic_reviewer",
+          "modelId": "gpt-6.2-astra",
+          "prompt": "현재 작업 트리의 변경을 {{artifacts.plan}}의 계획·수용 기준과 대조해 검증하라. 코드는 수정하지 않는다.\n\n- 변경 범위: `git diff HEAD`와, `git status --porcelain`에 보이는 새 파일(untracked)의 내용.\n- 테스트는 다시 돌리지 말고 구현·반영 단계의 결과 보고와 .kiro/workflow-output/triage.md(있으면)를 근거로 삼는다. 테스트 결과가 없으면 그 자체를 finding으로 남긴다.\n- 계획 범위 밖의 개선 제안은 severity low로만 남긴다.\n\n.kiro/workflow-output/review.md에 검토 문서를 쓰고, .kiro/workflow-output/review.json에 {\"verdict\": \"APPROVED\" | \"CHANGES_REQUESTED\", \"findings\": [{\"id\": \"F1\", \"severity\": \"high\" | \"medium\" | \"low\", \"file\": \"경로:줄\", \"issue\": \"문제\", \"evidence\": \"근거\", \"suggestion\": \"제안\"}], \"reviewDoc\": \".kiro/workflow-output/review.md\"}를 써라. 판정은 이 파일로만 전달한다. 끝나면 판정과 관계없이 send_message severity success를 호출한다.",
+          "artifacts": {
+            "review": ".kiro/workflow-output/review.json"
+          }
+        },
+        {
+          "type": "step",
+          "id": "triage",
+          "agent": "wf-coder",
+          "modelId": "claude-opus-5.5",
+          "prompt": "검증 결과 {{artifacts.review}}와 그 안의 reviewDoc을 읽고, finding마다 반영 여부를 판단한 뒤 반영하라. 검증자의 주장을 그대로 믿지 말고 코드와 증거로 판단한다.\n\n1. finding마다 해당 코드를 직접 읽어 근거가 맞는지 확인하고 하나로 판정한다:\n   - ACCEPT: 근거가 맞고 {{artifacts.plan}}의 수용 기준이나 .kiro/steering/ 규칙에 비춰 고쳐야 함\n   - REJECT: 근거가 틀림, 오탐, 이미 처리됨\n   - DEFER: 맞는 지적이지만 이번 작업 범위 밖\n2. ACCEPT만 최소 변경으로 반영하고, tech.md의 테스트 명령으로 전체 PASS를 확인한다. git commit과 push는 하지 않는다.\n3. .kiro/workflow-output/triage.md에 이번 회차 판정 표(| ID | 판정 | 이유 | 변경 파일 |)를 추가한다. DEFER 항목은 PLAN.md 또는 BACKLOG.md 후보로 표에만 적고 직접 옮기지 않는다.\n4. .kiro/workflow-output/triage.json을 {\"verdict\": \"검증 판정\", \"accepted\": 0, \"rejected\": 0, \"deferred\": 0, \"testsPassed\": true, \"done\": false} 형식으로 덮어쓴다. done은 accepted가 0이고 testsPassed가 true일 때만 true다. 이번 회차에 반영한 변경이 있으면 done은 false가 되어 다시 검증받는다.\n\n마지막 응답은 판정 요약(ACCEPT/REJECT/DEFER 개수와 주요 이유)과 done 값이다."
+        }
+      ]
+    }
+  ]
+}
