@@ -58,7 +58,7 @@
 ## Phase 2: 진행 상황 및 계획 관리
 
 ```
-다음 세 파일을 생성하고, CLAUDE.md에 세션 시작 시 이 파일들을 먼저 읽도록 지시를 추가해줘:
+다음 파일을 생성하고(PLAN·PROGRESS·BACKLOG·USER_TASKS, 다른 사람에게 자료·회신을 받는 프로젝트면 REQUESTS도), CLAUDE.md에 세션 시작 시 이 파일들을 먼저 읽도록 지시를 추가해줘:
 
 ### PLAN.md
 - 프로젝트를 분석하여 **지금 즉시 진행 가능한** 작업만 TODO 체크리스트로 작성
@@ -67,6 +67,7 @@
 - 완료 이력은 PROGRESS.md가 단일 출처(Single Source of Truth)이며, PLAN.md는 항상 미완료 작업만 보여줌
 - 여러 세션·도구가 동시에 작업할 때 충돌을 방지하기 위한 잠금 규칙 포함 (`[~]` 항목은 가져가지 않음. 여러 도구가 함께 쓰면 담당에 도구 이름 표기, 예: `[~] (claude-code)`)
 - 상단에 BACKLOG.md 링크 + 완료 이력 안내(PROGRESS.md 참조) 명시
+- **사람만 할 수 있는 일**(발송, 승인·결정, 로그인·자격 증명, 회의·자료 수령, 판정, 화면 확인)은 PLAN에 적지 않고 USER_TASKS.md에 `H-NN`으로 적는다. 항목마다 첫 하위 줄에 `- [사용자] H-03, H-04`처럼 그 일을 기다리는지 번호로 적고, 없으면 `- [사용자] 없음`
 
 ### PROGRESS.md
 - "진행 중인 작업 (Active)" 테이블: 작업 ID, 내용, 담당 에이전트, 시작 시간
@@ -91,6 +92,17 @@
   - **Linked PLAN section**: 해소 시 PLAN.md의 어느 섹션(P0/P1/P2)으로 이동할지
 - 우선순위는 의존성 해소 후 책정하되, 추정 우선순위(`(예상: P1)`)를 함께 기재 가능
 
+### USER_TASKS.md (사용자 할 일 — AI 작업과 분리)
+- 템플릿: `templates/USER_TASKS.md` (이 가이드 폴더). 머리말에 `다음 번호: H-NN`, 유형 7가지(회의·자료, 발송, 승인·결정, 자격 증명, 외부 환경, 판정, 화면 확인), 규칙
+- 표 열: ID | 할 일 | 유형 | 기한 | 연결 | 끝나면 AI가 할 일. 한 행에 할 일 하나, 기한은 날짜(M/D) 앞에, 날짜가 없으면 조건만
+- 끝난 일은 행을 지우고 PROGRESS.md에 근거를 적는다(PLAN과 같은 방식). PLAN `[사용자]` 줄에서도 번호를 뺀다
+- 셋업 시점에 사람 일이 없으면 머리말과 빈 표만 만든다
+
+### REQUESTS.md (선택: 요청·회신 관리표)
+- 다른 사람에게 자료·회신을 받아야 하는 프로젝트만 만든다. 템플릿: `templates/REQUESTS.md`
+- 메시지 묶음(M1, M2)과 항목(질문·자료) 두 표, 상태 범례(초안·발송·보류·일부 회신·회신·해소), 묶음 상태 규칙, 해소 절
+- 이 표는 요청 상태만, BACKLOG는 막힌 작업만, USER_TASKS는 사용자가 보낼 일만 맡는다. '초안' 묶음마다 USER_TASKS에 발송 행을 둔다
+
 ### CLAUDE.md에 추가할 규칙:
 - 세션 시작 시 PLAN.md, PROGRESS.md, BACKLOG.md를 먼저 읽고 현재 상태를 보고할 것
 - 세션 시작 시 BACKLOG.md의 Unblock trigger를 점검하고, 해소된 항목이 있으면 사용자에게 PLAN.md 승격 여부를 물어볼 것
@@ -102,11 +114,15 @@
 - 다른 세션·도구가 [~]로 잡은 작업은 가져가지 말 것. 같은 작업 공간을 여러 도구가 함께 쓰면 담당 표시에 도구 이름을 넣을 것 (예: `[~] (claude-code)`)
 - 같은 파일을 동시에 수정하지 말 것
 - 공유 문서(PLAN.md, PROGRESS.md, BACKLOG.md 등)는 저장 직전에 다시 읽고, 다른 세션의 변경이 보이면 덮어쓰지 말고 이어서 쓸 것
+- 사람만 할 수 있는 일은 대신하지 말고 USER_TASKS.md에 `H-NN` 행으로 적고, 그 일을 기다리는 PLAN 항목의 `[사용자]` 줄에 번호를 적을 것
+- 세션 시작 시 USER_TASKS.md의 7일 안 기한을 사용자에게 알릴 것. 사용자가 끝냈다고 알리면 `/user-tasks`로 행을 닫고 PROGRESS.md에 근거를 적을 것
+- (REQUESTS.md를 쓰면) 메시지를 보내거나 회신을 받았다는 말을 들으면 `/track-request`로 REQUESTS·BACKLOG·USER_TASKS를 함께 고칠 것. 메시지는 초안만 쓰고 직접 보내지 말 것
 ```
 
 ### 핵심 원칙
 - **생성 결과물을 직접 수정하지 않는다** → 결과물을 만드는 소스/스크립트를 수정하고 재생성
-- **PLAN.md = 지금 할 수 있는 일, BACKLOG.md = 의존성이 풀리면 할 일, PROGRESS.md = 무엇을 했는가 (당월), `.claude/progress/` = 과거 월 archive**
+- **PLAN.md = AI가 지금 할 수 있는 일, USER_TASKS.md = 사용자만 할 수 있는 일, BACKLOG.md = 의존성이 풀리면 할 일, PROGRESS.md = 무엇을 했는가 (당월), `.claude/progress/` = 과거 월 archive**
+- (선택) **REQUESTS.md = 다른 사람에게 받을 것** — 요청 상태는 여기, 막힌 작업은 BACKLOG, 보내는 일은 USER_TASKS에 두어 한 사실을 한 곳에만 적는다
 - PLAN.md는 **미완료 작업만** 보여줌 — 완료 시 즉시 PROGRESS.md로 이관 후 PLAN.md에서 제거
 - PROGRESS.md는 **당월 entries만** 유지 — 월이 바뀌면 `.claude/progress/YYYY-MM.md`로 archive
 - BACKLOG.md는 의존성이 해소되었을 때만 PLAN.md로 승격 — 차단 사유와 해소 조건을 항상 명시
@@ -124,6 +140,8 @@ CLAUDE.md
 PLAN.md
 PROGRESS.md
 BACKLOG.md
+USER_TASKS.md
+REQUESTS.md
 .claude/
 graphify-out/
 
@@ -145,7 +163,7 @@ graphify-out/
 ### 스킬 (Skills) — `.claude/skills/`
 반복적으로 수행하는 정형화된 작업. 메인 대화 안에서 지식/워크플로우를 주입한다.
 다음 카테고리별로 분류하여 제안해줘:
-1. **프로젝트 관리**: 상태 확인, 작업 계획, 세션 종료 처리
+1. **프로젝트 관리**: 상태 확인, 작업 계획, 세션 종료 처리, 사용자 할 일·요청 관리 (→ Phase 5의 "기본 포함 사람 일 관리 세트")
 2. **파이프라인/빌드**: 빌드, 테스트, 배포, 데이터 생성 등 핵심 워크플로우
 3. **품질 검증**: 린트, 테스트, 데이터 무결성, 보안 검사, 테스트 선행(TDD) 워크플로우
 4. **분석 & 진단**: 코드 분석, 성능 프로파일링, 데이터 탐색, 버그 근본원인 진단 (grep 전에 `graphify query`/`explain`으로 구조 이해)
@@ -512,6 +530,28 @@ AI 코딩의 대표적 실패 모드(요구사항 오정렬 · 피드백 루프 
 
 ---
 
+## Part E: 기본 포함 사람 일 관리 세트 (모든 프로젝트 공통 생성)
+
+AI가 할 일과 사용자가 할 일이 한 목록에 섞이면, 에이전트가 사람 일(발송·승인)을 대신하려 하거나 사용자가 자기 차례를 놓친다. 아래 스킬로 두 목록을 나누고, 다른 사람에게 받을 자료·회신이 있으면 요청 관리까지 묶는다.
+템플릿과 검사 스크립트는 이 가이드 폴더의 `templates/`에 있다. 스크립트는 그대로 복사하고, SKILL.md는 `{…}` 자리를 프로젝트 값으로 바꾼다.
+
+| 스킬 | 만드는 경우 | 역할 | PASS/FAIL 기준 |
+|------|-----------|------|----------------|
+| `user-tasks` | 모든 프로젝트 | USER_TASKS.md 보기(기한순·D-day), 완료(행 삭제 → PROGRESS 기록 → PLAN `[사용자]` 번호 정리 → 풀린 AI 작업 제안), 추가(다음 번호), `--check` | `user_tasks.py check` FAIL 0 (없는 번호를 가리킴, `[사용자]` 줄에 번호도 '없음'도 없음, '초안' 묶음에 발송 행 없음) |
+| `track-request` | REQUESTS.md를 쓸 때 | 초안 저장·발송·회신·해소·기한 변경 이벤트마다 REQUESTS·BACKLOG·PLAN·초안 머리말·USER_TASKS를 한 번에 고침, `--check` | `check_requests.py` FAIL 0 (범례 밖 상태, 날짜 없는 상태, 해소 위치, 묶음 상태 규칙, 같은 ID) |
+| `draft-message` | 담당자에게 요청·보고를 자주 쓸 때 | 메일·메신저 초안. 요청마다 맥락(왜 묻는지·지금 아는 것·답이 없으면·선택지) 점검표, 승인 뒤 저장, 발송 안 함 | 맥락 점검표에 빈칸 없음 |
+
+**흐름**: `draft-message`(초안 저장) → `track-request`(REQUESTS 묶음 '초안' + USER_TASKS 발송 행) → 사용자가 보내고 "보냈어" → `track-request`(발송, 발송 행 닫음) → "회신 왔어" → `track-request`(회신·해소, BACKLOG Unblock trigger 점검) → 풀린 AI 작업
+
+**핵심 규칙**:
+- 사람 일은 대신하지 않는다. 메시지 발송, 비용이 드는 실행, 자격 증명 입력, 판정은 USER_TASKS 행으로 남기고 에이전트는 "초안 준비"까지만 한다
+- 한 사실은 한 곳에만 적는다: 요청 상태는 REQUESTS, 막힌 작업은 BACKLOG, 사용자 행동은 USER_TASKS. 서로 번호(M, BL, H)로만 가리킨다
+- 기계 검사(상태 값, 번호 연결, 기한 경과)는 스크립트가 하고, 문서 사이 의미 대조는 스킬이 한다. 이벤트 반영은 수정안을 보여 주고 승인 뒤 한 번에 쓰며, 쓰기 직전 다시 읽어 다른 세션의 변경이 보이면 멈춘다
+- `status`는 `user_tasks.py list --summary`로 "사용자 할 일" 한 줄(7일 안 기한)을 보여 주고, REQUESTS를 쓰면 `check_requests.py --summary`로 기한 경과도 센다. `auto-work`는 Phase 8 규칙대로 `[사용자]` 번호가 있는 일을 건너뛴다
+- 별도 에이전트는 두지 않는다. 기계 검사는 스크립트로 충분하고, 반영은 승인을 받아 메인 대화에서 쓰는 일이라 별도 컨텍스트의 이점이 작다
+
+---
+
 생성 후 CLAUDE.md의 "Custom Skills & Agents" 섹션에 스킬/에이전트 목록 테이블을 추가해줘.
 스킬은 `.claude/skills/` 하위, 에이전트는 `.claude/agents/` 하위에 각각 정리.
 ```
@@ -624,11 +664,11 @@ AI가 반복적으로 작업을 수행할 수 있는 자율 워크플로우 스�
 1. **BACKLOG 점검**: BACKLOG.md의 Unblock trigger를 점검하고, 새로 해소된 항목이 있으면
    사용자에게 PLAN.md 승격 여부를 묻고 응답 후에만 이동 (응답 없으면 BACKLOG에 잔류)
 2. **PROGRESS archive 점검**: PROGRESS.md의 세션 날짜를 점검, 당월 이외 entries가 있으면 archive 후보로 보고 (자동 이동 금지)
-3. PLAN.md에서 미완료 작업 중 우선순위가 가장 높고, 다른 세션·도구가 [~]로 잡지 않은 것을 선택
+3. PLAN.md에서 미완료 작업 중 우선순위가 가장 높고, 다른 세션·도구가 [~]로 잡지 않은 것을 선택 — 항목의 `[사용자]` 줄에 번호(USER_TASKS.md `H-NN`)가 있으면 그 사용자 일에 기대지 않는 부분만 처리하고, 남는 게 없으면 "사용자 대기(H-NN)"로 건너뜀
 4. **요구사항 게이트**: 선택한 작업의 수용 기준이 모호하면 `/clarify-requirements`로 사용자와 정렬한 뒤 진행 (명확하면 건너뜀 — 오정렬로 인한 재작업 방지)
 5. **이해 단계**: 관련 코드 구조를 grep 전에 `graphify query`/`explain`으로 파악 (Graphify 미설치 시 grep/read로 대체)
 6. 항목을 [~](담당자 표기, 여러 도구가 함께 쓰면 `[~] (claude-code)`)로 바꾸고, 해당 작업에 적합한 스킬/에이전트가 있으면 호출, 없으면 직접 수행
-7. 작업 진행 중 외부 의존성으로 막히면 [!] 표시 후 BACKLOG.md로 이동 (Blocker/Unblock trigger 명시)
+7. 작업 진행 중 외부 의존성으로 막히면 [!] 표시 후 BACKLOG.md로 이동 (Blocker/Unblock trigger 명시). 사람만 할 수 있는 일(발송·승인·로그인·판정)이 생기면 BACKLOG가 아니라 USER_TASKS.md에 행을 더하고 PLAN `[사용자]` 줄에 번호를 적음
 8. 작업 완료 후 관련 테스트/검증을 실행
 9. **PROGRESS.md에 세션 기록 추가 후 PLAN.md에서 해당 항목 줄을 즉시 삭제** (BACKLOG 이동/승격 사실 포함, [x] 표시 금지)
    — 세션 기록에는 **사용한 스킬/에이전트와 실행 결과(성공/실패/우회)**를 포함 (manage-skills의 세션 기록 스캔 데이터가 됨)
@@ -641,7 +681,7 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
 - `--max-tasks N`: 최대 N개 작업 후 중지 (기본 3, 셋업 직후 첫 실행은 1건)
 - 테스트/검증 실패 시 해당 작업을 [!] 상태로 표시하고 실패 근거를 남긴 뒤 다음 작업으로
 - 같은 작업은 한 실행에서 두 번 넘게 다시 시도하지 않음
-- commit, push, 배포, 메시지 발송, 비용이 드는 외부 호출은 사용자가 그 작업을 요청했을 때만 (작업 승인은 이런 외부 작업 승인을 포함하지 않음)
+- commit, push, 배포, 메시지 발송, 비용이 드는 외부 호출은 사용자가 그 작업을 요청했을 때만 (작업 승인은 이런 외부 작업 승인을 포함하지 않음). 요청이 없으면 USER_TASKS.md에 승인 행으로 남김
 - 외부 의존성 차단 시 BACKLOG.md로 이동 (자동 진행 금지)
 - BACKLOG → PLAN 승격은 사용자 승인 필수 (자동 승격 금지)
 - 에이전트 실행은 병렬 최대 3개로 제한
@@ -654,10 +694,10 @@ BACKLOG/PROGRESS archive 점검 → PLAN.md 읽기 → 작업 선택 → **요�
 
 ```
 Phase 1 → CLAUDE.md 생성 (프로젝트 기반)
-Phase 2 → PLAN.md + PROGRESS.md + BACKLOG.md 생성 (진행 관리 + 의존성 분리)
+Phase 2 → PLAN.md + PROGRESS.md + BACKLOG.md + USER_TASKS.md (+ REQUESTS.md) 생성 (진행 관리 + 의존성 분리 + 사람 일 분리)
 Phase 3 → .gitignore 설정 (핵심 파일 보호)
 Phase 4 → 스킬/에이전트 아이디어 도출 (설계)
-Phase 5 → 스킬(.claude/skills/) + 에이전트(.claude/agents/) 생성 (구현 + 기본 포함 정리 세트 + 엔지니어링 워크플로우 세트: clarify-requirements/tdd/diagnose-bug)
+Phase 5 → 스킬(.claude/skills/) + 에이전트(.claude/agents/) 생성 (구현 + 기본 포함 정리 세트 + 엔지니어링 워크플로우 세트: clarify-requirements/tdd/diagnose-bug + 사람 일 관리 세트: user-tasks, 선택 track-request/draft-message)
 Phase 6 → 레퍼런스 문서 구성 (공유 지식 + safe-cleanup-strategy.md + CONTEXT.md 도메인 용어집)
 Phase 7 → 검증/유지보수 메타 스킬 생성 (자기 유지)
 Phase 8 → 자율 워크플로우 실행 (자동화)

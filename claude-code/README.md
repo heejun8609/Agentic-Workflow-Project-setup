@@ -31,6 +31,7 @@
 
 - 프로젝트를 분석하여 **CLAUDE.md** (AI 지시사항) 생성
 - **PLAN.md** / **PROGRESS.md** / **BACKLOG.md**로 작업 관리 체계 구축 (의존성 차단 작업은 BACKLOG로 분리, 완료 항목은 PROGRESS로 자동 이관)
+- **USER_TASKS.md**로 사용자만 할 수 있는 일(발송·승인·로그인·회의·판정)을 AI 작업과 나눠 관리하고, 필요하면 **REQUESTS.md**로 다른 사람에게 받을 자료·회신을 관리
 - **PROGRESS.md 월별 archive** (`.claude/progress/YYYY-MM.md`)로 진행 기록이 비대해지지 않게 분할 보관
 - 프로젝트에 맞는 **커스텀 스킬/에이전트** 설계 및 생성
 - **자율 워크플로우**로 AI가 반복 작업을 자동 수행
@@ -52,6 +53,8 @@
 | **범용성** | 웹, 백엔드, 모바일, 데이터, 인프라 등 어떤 프로젝트에든 동일한 프롬프트로 적용 가능 |
 | **복사-붙여넣기 셋업** | 프롬프트 2~5개를 순서대로 입력하는 것만으로 AI 에이전트 환경이 완성됨 |
 | **세션 간 연속성** | PLAN.md / PROGRESS.md / BACKLOG.md를 통해 AI가 이전 세션의 맥락과 차단 작업을 이어받음. 완료 항목은 PROGRESS로 자동 이관되어 PLAN은 항상 TODO만 유지 |
+| **사람 일과 AI 일 분리** | USER_TASKS.md와 `/user-tasks`가 사용자 차례를 기한순(D-day)으로 보여 주고, 끝났다고 알리면 PROGRESS 기록과 풀린 AI 작업 제안까지 이어 줌. 에이전트는 발송·승인을 대신하지 않고 행으로 남김 |
+| **요청·회신 추적** | (선택) REQUESTS.md + `/track-request`가 초안 저장·발송·회신·해소를 이벤트마다 관련 문서에 한 번에 반영하고, 검사 스크립트가 상태 값·기한 경과·발송 할 일 짝을 확인 |
 | **진행 기록 분할 보관** | PROGRESS.md는 당월 entries만 유지하고, 이전 월은 `.claude/progress/YYYY-MM.md`로 archive — 파일이 비대해지지 않음 |
 | **스킬/에이전트 분리** | 정형 작업(스킬)과 자율 작업(에이전트)을 명확히 분리하여 예측 가능한 AI 활용 |
 | **품질 기준 내장** | 스킬 생성 시 필수 섹션, PASS/FAIL 기준, 예외사항 등 품질 체크리스트가 강제됨 |
@@ -155,16 +158,19 @@ claude
 - AI Instructions (파일 Read 후 Edit, 테스트 필수, 커밋 금지, 서브에이전트 최대 3개)
 - Custom Skills & Agents 섹션 (빈 테이블로)
 
-### 2. PLAN.md + PROGRESS.md + BACKLOG.md 생성
-- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**
+### 2. PLAN.md + PROGRESS.md + BACKLOG.md + USER_TASKS.md 생성
+- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**. 항목마다 첫 하위 줄에 `- [사용자] H-NN` 또는 `- [사용자] 없음`
 - PROGRESS.md: Active 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.claude/progress/YYYY-MM.md`)
 - BACKLOG.md: 외부 의존성 차단 작업 ([BL-NN] ID, Blocker / Unblock trigger / Owner / Linked PLAN section 메타 필수)
+- USER_TASKS.md: 사용자만 할 수 있는 일(발송, 승인·결정, 자격 증명, 회의·자료, 외부 환경, 판정, 화면 확인)을 `H-NN` 행으로. 가이드 폴더의 `claude-code/templates/USER_TASKS.md` 템플릿을 복사
+- (다른 사람에게 자료·회신을 받는 프로젝트면) REQUESTS.md: 가이드 폴더의 `claude-code/templates/REQUESTS.md` 템플릿을 복사
 - CLAUDE.md에 추가 규칙:
   - 세션 시작 시 세 파일 모두 읽기 + PROGRESS.md의 당월 이외 entries archive 후보 보고
   - BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 필요
   - 작업 완료 시 PROGRESS.md 기록 후 PLAN.md에서 해당 줄 즉시 삭제 ([x]로 남기지 않음)
+  - 사람 일은 대신하지 않고 USER_TASKS.md에 적기, 세션 시작 시 7일 안 기한 알리기
 
-### 3. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가 (.claude/progress/도 자동 포함)
+### 3. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, USER_TASKS.md, REQUESTS.md, .claude/ 추가 (.claude/progress/도 자동 포함)
 
 ### 4. 스킬/에이전트 추천
 프로젝트에 필요한 Skills, Agents를 카테고리별로 추천해줘:
@@ -223,10 +229,13 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | 요구사항 | `clarify-requirements` | 실행 전 요구사항 정렬 (grilling, 기본 포함) |
 | 품질검증 | `tdd` | 테스트 선행 Red-Green-Refactor (기본 포함) |
 | 분석·진단 | `diagnose-bug` | 버그 근본원인 진단 (기본 포함) |
+| 사람 일 | `user-tasks` | 사용자 할 일(USER_TASKS.md) 기한순 보기·완료·추가 (기본 포함) |
+| 사람 일 | `track-request` | 요청·회신 이벤트 반영 (REQUESTS.md를 쓸 때) |
 | 에이전트 | `quality-auditor` | 데이터셋 품질 종합 감사 |
 | 에이전트 | `cleanup-auditor` | 죽은 코드·파일·기술부채 종합 감사 (기본 포함, 제안만) |
 
 > 전체 예시: [`examples/bmw-ml-dataset/`](examples/bmw-ml-dataset/)
+> 예시 폴더는 사람 일 관리 세트(USER_TASKS.md, `user-tasks`, `track-request`)를 넣기 전에 만들었습니다. 이 세트의 모양은 [`templates/`](templates/)를 보세요.
 
 </details>
 
@@ -253,6 +262,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 작업 실행 전 clarify-requirements 게이트 + graphify query 이해 단계 포함, 완료 시 PROGRESS.md 기록(사용 스킬·실행 결과 포함) + PLAN.md 항목 삭제까지 자동 처리
 - 기본 포함 정리 세트: cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트 (모두 safe-cleanup-strategy.md의 5단계 모델 준수 — 자동 삭제 금지, 사용자 승인 후 제거·검증)
 - 기본 포함 엔지니어링 워크플로우 세트: clarify-requirements (실행 전 요구사항 정렬), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
+- 기본 포함 사람 일 관리 세트: user-tasks (사용자 할 일 보기·완료·추가·검사). REQUESTS.md를 쓰면 track-request (요청·회신 이벤트 반영), draft-message (맥락 점검표가 있는 메시지 초안)도. SKILL.md와 검사 스크립트는 가이드 폴더의 `claude-code/templates/skills/`에서 복사하고 `{…}` 자리를 바꿈
 
 완료 후 CLAUDE.md의 Skills 섹션에 전체 스킬 목록 테이블 추가해줘.
 ````
@@ -303,20 +313,23 @@ allowed-tools: Read, Grep, Glob, Bash
 2. PLAN.md 생성 — **지금 즉시 진행 가능한** 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[!] 상태 — **[x]는 사용하지 않음, 완료 시 PROGRESS.md로 즉시 이관**). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내
 3. PROGRESS.md 생성 — Active 작업 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.claude/progress/YYYY-MM.md`)
 4. BACKLOG.md 생성 — 외부 의존성 차단 작업을 [BL-NN] ID로 분리. 각 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section 메타 명시
-5. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/ 추가 (.claude/progress/도 자동 포함)
+4-1. USER_TASKS.md 생성 — 사용자만 할 수 있는 일을 `H-NN` 행으로 (가이드 폴더의 `claude-code/templates/USER_TASKS.md` 복사). PLAN 항목마다 첫 하위 줄 `- [사용자] H-NN` 또는 `- [사용자] 없음`. 다른 사람에게 자료·회신을 받는 프로젝트면 REQUESTS.md도 (`templates/REQUESTS.md`)
+5. .gitignore에 CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, USER_TASKS.md, REQUESTS.md, .claude/ 추가 (.claude/progress/도 자동 포함)
 6. CLAUDE.md에 세션 시작 규칙 추가:
    - 세 파일(PLAN/PROGRESS/BACKLOG) 먼저 읽기
    - PROGRESS.md의 당월 이외 entries는 archive 후보로 보고 (자동 이동 금지)
    - BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 후에만
    - 작업 완료 시 PROGRESS.md 기록 후 PLAN.md에서 해당 줄 즉시 삭제 ([x] 사용 금지)
    - 멀티에이전트 잠금 규칙
+   - 사람 일은 대신하지 않고 USER_TASKS.md에 행으로 적기, 세션 시작 시 7일 안 기한 알리기
 
 완료 후 아래 항목을 자체 검증하고, 문제가 있으면 수정해:
 - CLAUDE.md에 프로젝트 구조가 정확히 반영되었는가
 - PLAN.md의 TODO 항목들이 실제로 의미 있는 개선사항이며 모두 즉시 진행 가능한가 (의존성 차단 항목은 BACKLOG로 이동되었는가, 완료 항목 [x]는 PLAN.md에 남아있지 않은가)
 - PROGRESS.md에 archive 안내(.claude/progress/)가 명시되었는가
 - BACKLOG.md의 모든 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section이 빠짐없이 기재되었는가
-- .gitignore에 5개 패턴(CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, .claude/)이 추가되었는가
+- PLAN 항목마다 `[사용자]` 첫 하위 줄이 있고, 적힌 번호가 USER_TASKS.md에 있는가
+- .gitignore에 7개 패턴(CLAUDE.md, PLAN.md, PROGRESS.md, BACKLOG.md, USER_TASKS.md, REQUESTS.md, .claude/)이 추가되었는가
 ````
 
 <details>
@@ -438,6 +451,10 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - clarify-requirements (실행 전 요구사항 정렬/grilling), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
 - 세 스킬 모두 CONTEXT.md를 참조하여 프로젝트 용어로 소통
 
+기본 포함 사람 일 관리 세트도 함께 생성 (모든 프로젝트 공통):
+- user-tasks (사용자 할 일 보기·완료·추가·`--check`). REQUESTS.md를 쓰면 track-request, draft-message도
+- SKILL.md와 검사 스크립트(`user_tasks.py`, `check_requests.py`)는 가이드 폴더의 `claude-code/templates/skills/`에서 복사하고 `{…}` 자리를 바꿈
+
 완료 후 CLAUDE.md에 스킬/에이전트 목록 테이블 추가.
 
 생성 완료 후 아래 항목을 자체 검증하고, 문제가 있으면 수정해:
@@ -523,6 +540,7 @@ auto-work 스킬을 생성해줘:
 PLAN.md에서 작업 선택 → 실행 → 검증 → 기록 → 반복
 - 작업 완료 시: PROGRESS.md에 세션 entry 추가 + PLAN.md에서 해당 줄 즉시 삭제 ([x] 사용 금지)
 - 세션 시작 시 PROGRESS.md의 당월 이외 entries archive 후보 보고
+- PLAN 항목의 `[사용자]` 줄에 번호가 있으면 그 사용자 일은 하지 않고 건너뜀. 작업 중 사람 일이 생기면 USER_TASKS.md에 행 추가
 안전장치: --max-tasks N(기본 3), 실패 시 [!] 표시, 서브에이전트 최대 3개
 
 생성 후 바로 실행해줘:
@@ -597,12 +615,14 @@ PLAN.md 읽기 → P0 미완료 작업 선택 → 실행 → pytest 검증 → �
 claude                    # Claude Code 실행 — 자동으로 CLAUDE.md 읽음
 ```
 
-AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BACKLOG의 Unblock trigger 점검 결과)를 보고합니다.
+AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BACKLOG의 Unblock trigger 점검 결과)를 보고합니다. USER_TASKS.md의 7일 안 기한(내가 할 일)도 함께 알려 줍니다.
 
 ### 자주 쓰는 명령
 
 ```
 /status                   # 현재 프로젝트 상태 + 다음 작업 확인
+/user-tasks               # 내가 할 일을 기한순으로 (끝나면 "H-03 완료: …")
+/track-request M1 발송 12/18   # (REQUESTS.md를 쓰면) 보냈다·회신 왔다를 관련 문서에 한 번에 반영
 /auto-work --max-tasks 3  # AI가 자율적으로 3개 작업 수행
 /validate                 # 품질 검증 실행
 /health-check             # 빠른 상태 점검
@@ -643,6 +663,8 @@ CLAUDE.md 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기
     │
     ├── 수동 작업 ──→ 직접 코딩 ──→ 테스트 ──→ /wrap-up
     │
+    ├── 내 할 일 ──→ /user-tasks ──→ 발송·승인·로그인 ──→ "H-NN 완료" ──→ 풀린 AI 작업
+    │
     └── 자동 작업 ──→ /auto-work --max-tasks N
                           │
                           ├── 작업 선택 (PLAN.md)
@@ -667,6 +689,8 @@ your-project/
 ├── PLAN.md                            # 즉시 진행 가능한 작업 TODO ([ ]/[~]/[!] 만, 완료 시 즉시 제거)
 ├── PROGRESS.md                        # 작업 진행 기록 (당월 entries만)
 ├── BACKLOG.md                         # 외부 의존성으로 차단된 작업 (해소 시 PLAN으로 승격)
+├── USER_TASKS.md                      # 사용자만 할 수 있는 일 (H-NN, PLAN `[사용자]` 줄이 번호로 가리킴)
+├── REQUESTS.md                        # (선택) 다른 사람에게 받을 자료·회신 관리표
 ├── .gitignore                         # ← 핵심 파일 패턴 + graphify-out/ 추가됨
 ├── graphify-out/                      # (선택) Graphify 지식 그래프 산출물 — 재생성 가능, 커밋 제외
 │
@@ -691,6 +715,9 @@ your-project/
     │   ├── clarify-requirements/SKILL.md   # 실행 전 요구사항 정렬 (grilling, 기본 포함)
     │   ├── tdd/SKILL.md                    # 테스트 선행 Red-Green-Refactor (기본 포함)
     │   ├── diagnose-bug/SKILL.md           # 버그 근본원인 진단 (기본 포함)
+    │   ├── user-tasks/                     # 사용자 할 일 (기본 포함, scripts/user_tasks.py)
+    │   ├── track-request/                  # (선택) 요청·회신 이벤트 (scripts/check_requests.py)
+    │   ├── draft-message/SKILL.md          # (선택) 메시지 초안 (발송 안 함)
     │   └── {프로젝트별 스킬들}/SKILL.md    # AI가 추천한 스킬들
     │
     ├── agents/                        # 에이전트 (별도 컨텍스트에서 자율 실행)
@@ -713,6 +740,8 @@ your-project/
 | `PROGRESS.md` | **당월** 완료 작업 기록 (Active 테이블 + 이번 달 세션 요약) | AI가 세션별 기록 + 자동 archive |
 | `.claude/progress/YYYY-MM.md` | 과거 월 PROGRESS archive — 월별로 자동 분할 보관 | `/archive-progress` 스킬이 생성/갱신 |
 | `BACKLOG.md` | 외부 의존성 차단 작업 ([BL-NN] + Blocker/Unblock trigger/Owner/Linked PLAN) | AI 제안 + 사용자 승인 후 PLAN 승격 |
+| `USER_TASKS.md` | 사용자만 할 수 있는 일 (`H-NN`, 기한, 끝나면 AI가 할 일) — 끝나면 행을 지우고 PROGRESS.md에 근거 | `/user-tasks`로 AI가 갱신, 완료는 사용자가 알림 |
+| `REQUESTS.md` | (선택) 요청 묶음(M)·항목의 상태 (초안→발송→회신→해소) | `/track-request`로 AI가 갱신, 발송·회신은 사용자가 알림 |
 | `.claude/skills/*/SKILL.md` | 반복 작업 정형화 (스킬) | 사용자 승인 후 AI 생성 |
 | `.claude/agents/*.md` | 자율 실행 에이전트 | 사용자 승인 후 AI 생성 |
 | `.claude/references/*.md` | 스킬/에이전트가 참조하는 공유 지식 | AI가 생성, 사용자 검토 |
@@ -773,7 +802,7 @@ find .claude/skills -name 'SKILL.md' -exec sh -c '
 **방법 A**: CLAUDE.md만 커밋 (권장)
 ```bash
 # .gitignore 수정: CLAUDE.md 줄 제거
-# PLAN.md, PROGRESS.md, BACKLOG.md, .claude/는 개인별 유지
+# PLAN.md, PROGRESS.md, BACKLOG.md, USER_TASKS.md, REQUESTS.md, .claude/는 개인별 유지
 git add CLAUDE.md && git commit -m "Add AI agent instructions"
 ```
 

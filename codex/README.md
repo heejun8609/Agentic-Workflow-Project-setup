@@ -39,6 +39,7 @@
 
 - 프로젝트를 분석해 **AGENTS.md**(작업 지침)를 만듭니다
 - **PLAN.md / PROGRESS.md / BACKLOG.md**로 작업 관리 체계를 만듭니다. 막힌 작업은 BACKLOG로 나누고, 완료 항목은 PROGRESS로 옮깁니다
+- **USER_TASKS.md**로 사용자만 할 수 있는 일(발송·승인·로그인·회의·판정)을 AI 작업과 나눠 관리하고, 필요하면 **REQUESTS.md**로 다른 사람에게 받을 자료·회신을 관리합니다. 에이전트는 사람 일을 대신하지 않고 행으로 남깁니다
 - 지난달 PROGRESS 기록은 `.agents/progress/YYYY-MM.md`로 나눠 보관합니다
 - 프로젝트 유형(코드 개발형 / 분석·문서형 / 혼합)을 판단해 **스킬**(`.agents/skills/`)과 **역할**(`.codex/agents/`)을 만듭니다
 - 검증·유지보수 스킬과 **자율 작업 루프**(`$auto-work`)를 만들고, 셋업 검증 한 건으로 확인합니다
@@ -70,7 +71,7 @@ git clone https://github.com/heejun8609/Agentic-Workflow-Project-setup.git ~/age
 |------|--------|------|----------|
 | **한 번에** (기본) | "이 지침을 현재 프로젝트에 적용해줘" | Phase 0~8과 셋업 확인. Phase 4 추천은 승인 후 진행 | 대부분 |
 | **단계별** | "Phase 1~3만 적용해줘" → "Phase 4 진행해줘" | 지정한 Phase만 실행하고 결과를 보고 | 단계마다 결과를 확인하고 싶을 때 |
-| **최소** | "최소 셋업만 해줘" | AGENTS.md, 계획 문서 3개, 스킬 `status`·`auto-work`·`verify-implementation` | 빈 폴더, 작은 프로젝트 |
+| **최소** | "최소 셋업만 해줘" | AGENTS.md, 계획 문서(PLAN·PROGRESS·BACKLOG·USER_TASKS), 스킬 `status`·`auto-work`·`verify-implementation` | 빈 폴더, 작은 프로젝트 |
 
 - 셋업은 대화형(CLI·IDE·앱 세션)으로 실행하세요. 비대화 실행(`codex exec`)은 승인을 받을 수 없어 공통 기본 스킬과 유형별 기본 세트만 만들고, 나머지는 "사용자 결정 필요"로 남깁니다. `.agents/`·`.codex/`에도 쓸 수 없어 셋업 파일 전부가 `codex-setup.patch` 하나로 남으니, 내용을 확인한 뒤 `git apply codex-setup.patch`로 적용하세요
 - 프로젝트 성격에 맞는 지시를 요청에 덧붙일 수 있습니다
@@ -81,6 +82,9 @@ git clone https://github.com/heejun8609/Agentic-Workflow-Project-setup.git ~/age
 
 # 코드를 고치지 않는 분석 작업이라면
 분석·문서형으로 셋업해줘. 분석 대상 폴더는 <경로>이고 수정하지 않는다.
+
+# 다른 사람에게 자료·회신을 받아야 하는 프로젝트라면
+REQUESTS.md와 track-request, draft-message도 만들어줘. 메시지 초안 폴더는 <경로>야.
 
 # 다른 AI 도구 설정이 이미 있다면
 .kiro/steering/을 규칙 원본으로 두고 AGENTS.md는 그 원본을 읽게 연결해줘.
@@ -120,14 +124,17 @@ https://github.com/heejun8609/Agentic-Workflow-Project-setup/tree/main/codex
 
 ### 세션 시작 시
 
-AGENTS.md의 세션 규칙에 따라 Codex가 PLAN·BACKLOG·PROGRESS를 읽고 상태를 보고합니다. 직접 확인하려면 `$status`를 부르세요. BACKLOG의 Unblock trigger가 풀린 항목이나 지난달 PROGRESS 기록이 있으면 Codex가 승격·보관 여부를 묻습니다.
+AGENTS.md의 세션 규칙에 따라 Codex가 PLAN·BACKLOG·PROGRESS를 읽고 상태를 보고합니다. USER_TASKS.md의 7일 안 기한(내가 할 일)도 함께 알려 줍니다. 직접 확인하려면 `$status`를 부르세요. BACKLOG의 Unblock trigger가 풀린 항목이나 지난달 PROGRESS 기록이 있으면 Codex가 승격·보관 여부를 묻습니다.
 
 ### 자주 쓰는 요청
 
 | 요청 | 하는 일 |
 |------|--------|
 | `$status` | 현황, 마감, 차단 사유 |
-| `$auto-work --max-tasks 3` | PLAN의 우선순위 높은 작업부터 처리 |
+| `$auto-work --max-tasks 3` | PLAN의 우선순위 높은 작업부터 처리. `[사용자]` 번호가 있는 일은 건너뜀 |
+| `$user-tasks` | 내가 할 일을 기한순으로. 끝나면 "H-03 완료: …"라고 알림 |
+| `$track-request M1 발송 12/18` | (REQUESTS.md를 쓰면) 보냈다·회신 왔다를 관련 문서에 한 번에 반영 |
+| `$draft-message {받는 사람} {목적}` | (선택) 요청·공유 메시지 초안. 발송은 직접 |
 | `$clarify-requirements` | 완료 기준이 모호한 작업을 질문으로 정렬 |
 | `$verify-implementation` | 등록된 `verify-*` 전부 실행 |
 | `$diagnose-bug {증상}` | 근본원인 추적 |
@@ -161,9 +168,12 @@ your-project/
 ├── PLAN.md                       # 지금 할 수 있는 작업
 ├── PROGRESS.md                   # 이번 달에 한 일
 ├── BACKLOG.md                    # 막힌 작업과 해소 조건
+├── USER_TASKS.md                 # 사용자만 할 수 있는 일 (H-NN, PLAN `[사용자]` 줄이 번호로 가리킴)
+├── REQUESTS.md                   # (선택) 다른 사람에게 받을 자료·회신 관리표
 ├── .agents/
 │   ├── skills/                   # 스킬 ($이름으로 호출)
 │   │   ├── status/ auto-work/ verify-implementation/ manage-skills/ archive-progress/
+│   │   ├── user-tasks/ (track-request/ draft-message/)       # 사람 일 관리 세트 (모든 유형)
 │   │   ├── clarify-requirements/ tdd/ diagnose-bug/          # 엔지니어링 세트 (코드 개발형)
 │   │   └── cleanup-deadcode/ cleanup-files/ refactor-safe/   # 정리 세트 (코드 개발형)
 │   ├── references/               # project-conventions, skill-cross-reference, safe-cleanup-strategy, CONTEXT
@@ -173,7 +183,7 @@ your-project/
     └── workflow-output/              # (선택) Phase 9 작업 중 사본
 ```
 
-실제 결과는 [`examples/textstats/`](examples/textstats/)를 보세요. 작은 Python CLI에 비대화 실행(추론 강도 `high`)으로 셋업하고 패치를 적용한 상태를 고치지 않고 그대로 둔 것입니다. 그래서 BACKLOG의 패치 적용 대기 항목도 실행 당시 그대로 남아 있습니다.
+실제 결과는 [`examples/textstats/`](examples/textstats/)를 보세요. 이 예시는 사람 일 관리 세트(USER_TASKS.md, `user-tasks`)를 넣기 전에 만들었습니다. 이 세트의 템플릿은 [`templates/`](templates/)에 있습니다. 작은 Python CLI에 비대화 실행(추론 강도 `high`)으로 셋업하고 패치를 적용한 상태를 고치지 않고 그대로 둔 것입니다. 그래서 BACKLOG의 패치 적용 대기 항목도 실행 당시 그대로 남아 있습니다.
 
 분석·문서형이면 정리 세트와 `tdd` 대신 분석 섹션 작성, 문서 검증, 기준선 검사(`.agents/baseline/`), 읽기 전용 검토 역할, 메시지 초안 스킬이 들어갑니다.
 
@@ -219,9 +229,9 @@ your-project/
 - **셋업 전 백업**: Git이면 셋업 전에 작업을 커밋하거나 stash해 두세요. Git이 아니면 폴더를 복사해 두세요
 - **AI 생성물 검토**: 만들어진 AGENTS.md와 스킬은 꼭 읽어 보세요. 잘못된 명령·경로가 들어가면 이후 모든 세션이 따라 합니다
 - **auto-work 안전**: commit·push·배포·발송은 요청할 때만 합니다. 처음에는 한 건씩 실행하세요
-- **Git 추적**: AGENTS.md·`.agents/`를 팀과 공유할지, 개인용으로 둘지 셋업 때 정합니다 (Phase 3). `.gitignore`에 넣어도 Codex는 그대로 읽습니다
+- **Git 추적**: AGENTS.md·`.agents/`를 팀과 공유할지, 개인용으로 둘지 셋업 때 정합니다 (Phase 3). PLAN·PROGRESS·BACKLOG·USER_TASKS·REQUESTS는 개인 작업 기록이라 팀 공유 방식에서도 로컬 전용으로 둡니다. `.gitignore`에 넣어도 Codex는 그대로 읽습니다
 - **다른 AI 도구와 함께 쓸 때**: 규칙 원본은 한 곳에 두고 AGENTS.md는 연결만 합니다. 같은 파일을 여러 도구가 동시에 고치지 않게 PLAN의 `[~] (담당)` 표시를 지키세요
-- **이 가이드 파일**: 대상 프로젝트에 복사하지 않습니다. 셋업할 때만 읽게 합니다
+- **이 가이드 파일**: 대상 프로젝트에 복사하지 않습니다. 셋업할 때만 읽게 합니다. [`templates/`](templates/)의 템플릿 파일만 복사해 씁니다
 
 ---
 

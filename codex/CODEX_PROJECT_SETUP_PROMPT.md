@@ -143,6 +143,8 @@ AI Instructions에는 다음을 넣는다.
 | 현황, 다음 작업 | `$status` |
 | 계획 항목 진행 | `$auto-work` |
 | 변경 검증 | `$verify-implementation` |
+| 내 할 일, 끝났어, 승인할게, H-03 완료 | `$user-tasks` |
+| (REQUESTS.md를 쓰면) 보냈어, 회신 왔어, 기한 바꿔줘 | `$track-request` |
 
 ## 변경 이력
 | 날짜 | 변경 내용 | 대상 | 사유 |
@@ -153,14 +155,15 @@ AI Instructions에는 다음을 넣는다.
 
 ## Phase 2: 진행 상황 및 계획 관리
 
-다음 세 파일을 만들고, AGENTS.md "세션 규칙"에 세션 시작 시 이 파일들을 먼저 읽도록 적는다. 같은 역할의 파일이 있으면 그 파일과 형식을 쓴다.
+다음 파일을 만들고(PLAN·PROGRESS·BACKLOG·USER_TASKS, 다른 사람에게 자료·회신을 받는 프로젝트면 REQUESTS도), AGENTS.md "세션 규칙"에 세션 시작 시 이 파일들을 먼저 읽도록 적는다. 같은 역할의 파일이 있으면 그 파일과 형식을 쓴다.
 
 ### PLAN.md
 
 - 프로젝트를 분석해 **지금 바로 진행할 수 있는** 작업만 TODO 체크리스트로 적는다
 - 기존 업무 문서에 작업 리스트가 있으면 코드 분석 대신 그 리스트를 원본으로 삼는다. 작업 ID·완료 기준을 그대로 쓰고, PLAN 상단에 원본 경로를 적는다
 - PLAN.md는 에이전트가 처리할 작업 큐다. 일정·담당의 원본은 업무 문서이며, 둘이 어긋나면 원본을 따르고 사용자에게 알린다
-- 사람이 해야 하는 일(발송, 제출, 승인, 설치)은 에이전트가 할 수 있는 부분("초안 준비")까지만 PLAN에 두고, 회신·결정 대기는 BACKLOG로 보낸다
+- **사람만 할 수 있는 일**(발송, 승인·결정, 로그인·자격 증명, 회의·자료 수령, 판정, 화면 확인)은 PLAN에 적지 않고 USER_TASKS.md에 `H-NN`으로 적는다. PLAN에는 에이전트가 할 수 있는 부분("초안 준비")만 둔다. 다른 사람의 회신·결정 대기는 BACKLOG로 보낸다
+- 항목마다 첫 하위 줄에 `- [사용자] H-03, H-04`처럼 기다리는 사용자 일의 번호를 적고, 없으면 `- [사용자] 없음`
 - 각 항목에 우선순위(P0/P1/P2), 의존 관계, 완료 기준을 적는다
 - 상태 표기: `[ ]` 대기, `[~] (담당)` 진행, `[!]` 차단. **완료 항목은 PLAN에 남기지 않고 바로 지운다**
 - 완료 이력은 PROGRESS.md가 단일 출처이고, PLAN.md는 미완료 작업만 보여 준다
@@ -195,6 +198,19 @@ AI Instructions에는 다음을 넣는다.
 - 우선순위는 의존성이 풀린 뒤 정하되 추정 우선순위(`(예상: P1)`)를 함께 적을 수 있다
 - 실제 보류 작업이 없으면 제목과 열 이름만 만든다
 
+### USER_TASKS.md (사용자 할 일 — AI 작업과 분리)
+
+- 템플릿: 이 지침과 같은 폴더의 `templates/USER_TASKS.md`. 머리말에 `다음 번호: H-NN`, 유형 7가지(회의·자료, 발송, 승인·결정, 자격 증명, 외부 환경, 판정, 화면 확인), 규칙을 둔다
+- 표 열: ID | 할 일 | 유형 | 기한 | 연결 | 끝나면 AI가 할 일. 한 행에 할 일 하나, 기한은 날짜(M/D)를 앞에, 날짜가 없으면 조건만 적는다
+- 끝난 일은 행을 지우고 PROGRESS.md에 근거를 적는다(PLAN과 같은 방식). PLAN `[사용자]` 줄에서도 번호를 뺀다
+- 셋업 시점에 사람 일이 없으면 머리말과 빈 표만 만든다
+
+### REQUESTS.md (선택: 요청·회신 관리표)
+
+- 다른 사람에게 자료·회신을 받아야 하는 프로젝트만 만든다. 템플릿: 이 지침과 같은 폴더의 `templates/REQUESTS.md`
+- 메시지 묶음(M1, M2)과 항목(질문·자료) 두 표, 상태 범례(초안·발송·보류·일부 회신·회신·해소), 묶음 상태 규칙, 해소 절을 둔다
+- 이 표는 요청 상태만, BACKLOG는 막힌 작업만, USER_TASKS는 사용자가 보낼 일만 맡는다. '초안' 묶음마다 USER_TASKS에 발송 행을 둔다
+
 ### AGENTS.md "세션 규칙"에 넣을 규칙
 
 - 세션 시작 시 PLAN.md, PROGRESS.md, BACKLOG.md를 먼저 읽고 현재 상태를 보고한다
@@ -206,12 +222,16 @@ AI Instructions에는 다음을 넣는다.
 - BACKLOG 항목을 근거 없이 PLAN으로 옮기지 않는다 (Unblock trigger 충족 증거 필요, 사용자 확인 후)
 - 다른 세션·도구가 `[~]`로 잡은 작업은 가져가지 않는다. 같은 파일을 동시에 고치지 않는다
 - 공유 문서는 저장 직전에 다시 읽는다. 다른 세션의 변경이 보이면 덮어쓰지 않고 이어서 쓴다
+- 사람만 할 수 있는 일은 대신하지 않고 USER_TASKS.md에 `H-NN` 행으로 적는다. 그 일을 기다리는 PLAN 항목의 `[사용자]` 줄에 번호를 적는다
+- 세션 시작 시 USER_TASKS.md의 7일 안 기한을 사용자에게 알린다. 사용자가 끝냈다고 알리면 `$user-tasks`로 행을 닫고 PROGRESS.md에 근거를 적는다
+- (REQUESTS.md를 쓰면) 메시지를 보냈거나 회신을 받았다는 말을 들으면 `$track-request`로 REQUESTS·BACKLOG·USER_TASKS를 함께 고친다. 메시지는 초안만 쓰고 직접 보내지 않는다
 - PLAN과 원본 업무 문서의 일정·담당이 어긋나면 원본을 따르고 사용자에게 알린다 (원본이 있을 때)
 
 ### 핵심 원칙
 
 - **생성 결과물을 직접 고치지 않는다** → 만드는 소스·스크립트를 고쳐 다시 만든다
-- **PLAN.md = 지금 할 수 있는 일, BACKLOG.md = 의존성이 풀리면 할 일, PROGRESS.md = 이번 달에 한 일, `.agents/progress/` = 지난달 이전 기록**
+- **PLAN.md = AI가 지금 할 수 있는 일, USER_TASKS.md = 사용자만 할 수 있는 일, BACKLOG.md = 의존성이 풀리면 할 일, PROGRESS.md = 이번 달에 한 일, `.agents/progress/` = 지난달 이전 기록**
+- (선택) **REQUESTS.md = 다른 사람에게 받을 것** — 요청 상태는 여기, 막힌 작업은 BACKLOG, 보내는 일은 USER_TASKS에 두어 한 사실을 한 곳에만 적는다
 - PLAN.md는 미완료 작업만 보여 준다. PROGRESS.md는 당월 기록만 둔다
 - BACKLOG는 의존성이 풀렸을 때만 PLAN으로 올리고, 차단 사유와 해소 조건을 항상 적는다
 - 하위 에이전트는 동시에 최대 3개로 제한해 컨텍스트가 커지는 것을 막는다
@@ -224,8 +244,8 @@ AI Instructions에는 다음을 넣는다.
 
 | 방식 | 커밋 | 로컬 전용 (`.gitignore`) | 맞는 경우 |
 |------|------|-------------------------|----------|
-| A. 개인 작업 환경 | 없음 | `AGENTS.md`, `PLAN.md`, `PROGRESS.md`, `BACKLOG.md`, `.agents/`, `.codex/workflow-output/`, `graphify-out/` | 혼자 쓰고 팀 저장소에 AI 설정을 남기지 않을 때 |
-| B. 팀 공유 | `AGENTS.md`, `.agents/skills/`, `.agents/references/`, `.codex/agents/` | `PLAN.md`, `PROGRESS.md`, `BACKLOG.md`, `.agents/progress/`, `.codex/workflow-output/`, `graphify-out/` | 팀이 같은 지침과 스킬을 쓸 때 (Codex 문서도 저장소 AGENTS.md를 팀 규칙으로 쓰도록 안내한다) |
+| A. 개인 작업 환경 | 없음 | `AGENTS.md`, `PLAN.md`, `PROGRESS.md`, `BACKLOG.md`, `USER_TASKS.md`, `REQUESTS.md`, `.agents/`, `.codex/workflow-output/`, `graphify-out/` | 혼자 쓰고 팀 저장소에 AI 설정을 남기지 않을 때 |
+| B. 팀 공유 | `AGENTS.md`, `.agents/skills/`, `.agents/references/`, `.codex/agents/` | `PLAN.md`, `PROGRESS.md`, `BACKLOG.md`, `USER_TASKS.md`, `REQUESTS.md`, `.agents/progress/`, `.codex/workflow-output/`, `graphify-out/` | 팀이 같은 지침과 스킬을 쓸 때 (Codex 문서도 저장소 AGENTS.md를 팀 규칙으로 쓰도록 안내한다) |
 | C. 저장소 밖 작업 공간 | 저장소는 바꾸지 않음 | 해당 없음 | 저장소를 고치지 않는 분석·감사 작업, 저장소 사본이 Git이 아닌 다운로드본일 때 |
 
 - `.codex/` 전체를 무시하지 않는다. `.codex/config.toml`·`.codex/agents/` 같은 다른 설정까지 빠진다
@@ -239,7 +259,7 @@ AI Instructions에는 다음을 넣는다.
 your-workspace/            ← Codex를 시작하는 폴더 (Git이 아님)
 ├── AGENTS.md
 ├── .agents/               ← skills, references, progress
-├── PLAN.md  PROGRESS.md  BACKLOG.md
+├── PLAN.md  PROGRESS.md  BACKLOG.md  USER_TASKS.md  (REQUESTS.md)
 └── your-repo/             ← 저장소 사본 (수정 없음)
 ```
 
@@ -290,7 +310,7 @@ Part C(정리 세트)와 Part D(엔지니어링 세트)는 코드를 고치고 �
 
 **스킬 (`.agents/skills/`)** — 반복하는 정형 작업. 본 세션에 절차를 넣는다. 다음 분류로 제안한다.
 
-1. **프로젝트 관리**: 현황, 작업 계획, 세션 종료 처리
+1. **프로젝트 관리**: 현황, 작업 계획, 세션 종료 처리, 사용자 할 일·요청 관리 (→ Part E, 모든 유형 기본)
 2. **파이프라인/빌드**: 빌드, 테스트, 배포, 데이터 생성 등 핵심 워크플로우
 3. **품질 검증**: 린트, 테스트, 데이터 무결성, 보안 검사, 테스트 선행(TDD)
 4. **분석 & 진단**: 코드 분석, 성능 측정, 데이터 탐색, 버그 근본원인 진단 (Graphify가 있으면 grep 전에 `graphify query`/`explain`으로 구조 파악)
@@ -347,7 +367,8 @@ Phase 4에서 승인된 스킬과 역할을 만든다.
 
 | 스킬 | 정의 | 완료 조건 |
 |------|------|----------|
-| `status` | PLAN, BACKLOG, PROGRESS 최근 기록을 읽고 진행 중 작업·담당·다음 실행 가능 항목·차단 사유·D-day를 보고한다. Unblock trigger가 충족된 것으로 보이는 BACKLOG 항목과 보관 후보 PROGRESS 기록은 근거와 함께 보고만 한다 | 보고한 항목이 문서 상태와 일치한다. 빈 계획은 그대로 보고한다 |
+| `status` | PLAN, BACKLOG, PROGRESS 최근 기록을 읽고 진행 중 작업·담당·다음 실행 가능 항목·차단 사유·D-day를 보고한다. Unblock trigger가 충족된 것으로 보이는 BACKLOG 항목과 보관 후보 PROGRESS 기록은 근거와 함께 보고만 한다. USER_TASKS.md의 7일 안 기한을 "사용자 할 일" 한 줄로 보고한다 | 보고한 항목이 문서 상태와 일치한다. 빈 계획은 그대로 보고한다 |
+| `user-tasks` | Part E | Part E 표의 PASS/FAIL 기준 |
 | `auto-work` | Phase 8 | Phase 8 안전장치 |
 | `verify-implementation` | Phase 7의 1 | 항목별 실행 명령 또는 검토 경로, 결과, 미실행 사유를 보고한다 |
 | `manage-skills` | Phase 7의 2 | 수정 게이트를 통과한 변경만 반영한다 |
@@ -646,6 +667,29 @@ AI 코딩의 대표적인 실패(요구사항 오정렬, 피드백 루프 부재
 - `tdd`·`diagnose-bug`는 `verify-*`(사후 검증)와 **상보적**이다. 선행(test-first)·근본원인 관점을 맡고, `verify-implementation` 루프에 속하지 않으며 명시 호출한다
 - 세 스킬 모두 `.agents/references/CONTEXT.md`(용어집)를 참조해 프로젝트 용어로 소통한다
 
+### Part E: 기본 포함 사람 일 관리 세트 (모든 유형 공통 생성)
+
+AI가 할 일과 사용자가 할 일이 한 목록에 섞이면, 에이전트가 사람 일(발송·승인)을 대신하려 하거나 사용자가 자기 차례를 놓친다. 아래 스킬로 두 목록을 나누고, 다른 사람에게 받을 자료·회신이 있으면 요청 관리까지 묶는다.
+
+템플릿과 검사 스크립트는 이 지침과 같은 폴더의 `templates/`에 있다(링크로 읽었으면 같은 저장소의 `codex/templates/` 원문 주소). 템플릿 파일만 대상 프로젝트로 복사하고 이 지침 파일은 복사하지 않는다. 스크립트는 그대로 복사하고, SKILL.md는 `{…}` 자리를 프로젝트 값으로 바꾼다. 템플릿은 Part A 필수 섹션을 모두 갖췄으므로 셋업 확인 1단계 구조 점검을 그대로 통과해야 한다.
+
+| 스킬 | 만드는 경우 | 역할 | PASS/FAIL 기준 |
+|------|-----------|------|----------------|
+| `user-tasks` | 모든 프로젝트 | USER_TASKS.md 보기(기한순·D-day), 완료(행 삭제 → PROGRESS 기록 → PLAN `[사용자]` 번호 정리 → 풀린 AI 작업 제안), 추가(다음 번호), `--check` | `user_tasks.py check` FAIL 0 (없는 번호를 가리킴, `[사용자]` 줄에 번호도 '없음'도 없음, '초안' 묶음에 발송 행 없음) |
+| `track-request` | REQUESTS.md를 쓸 때 | 초안 저장·발송·회신·해소·기한 변경 이벤트마다 REQUESTS·BACKLOG·PLAN·초안 머리말·USER_TASKS를 한 번에 고침, `--check` | `check_requests.py` FAIL 0 (범례 밖 상태, 날짜 없는 상태, 해소 위치, 묶음 상태 규칙, 같은 ID) |
+| `draft-message` | 담당자에게 요청·보고를 자주 쓸 때 | 메일·메신저 초안. 요청마다 맥락(왜 묻는지·지금 아는 것·답이 없으면·선택지) 점검표, 승인 뒤 저장, 발송 안 함 | 맥락 점검표에 빈칸 없음 |
+
+**흐름**: `$draft-message`(초안 저장) → `$track-request`(REQUESTS 묶음 '초안' + USER_TASKS 발송 행) → 사용자가 보내고 "보냈어" → `$track-request`(발송, 발송 행 닫음) → "회신 왔어" → `$track-request`(회신·해소, BACKLOG Unblock trigger 점검) → 풀린 AI 작업
+
+**핵심 규칙**:
+
+- 사람 일은 대신하지 않는다. 메시지 발송, 비용이 드는 실행, 자격 증명 입력, 판정은 USER_TASKS 행으로 남기고 에이전트는 "초안 준비"까지만 한다
+- 한 사실은 한 곳에만 적는다: 요청 상태는 REQUESTS, 막힌 작업은 BACKLOG, 사용자 행동은 USER_TASKS. 서로 번호(M, BL, H)로만 가리킨다
+- 기계 검사(상태 값, 번호 연결, 기한 경과)는 스크립트가 하고, 문서 사이 의미 대조는 스킬이 한다. 이벤트 반영은 수정안을 보여 주고 승인 뒤 한 번에 쓰며, 쓰기 직전 다시 읽어 다른 세션의 변경이 보이면 멈춘다
+- `status`는 `user_tasks.py list --summary`로 "사용자 할 일" 한 줄(7일 안 기한)을 보여 주고, REQUESTS를 쓰면 `check_requests.py --summary`로 기한 경과도 센다. `auto-work`는 Phase 8 규칙대로 `[사용자]` 번호가 있는 일을 건너뛴다
+- 템플릿 description은 Part A 가이드대로 짧다. "내 할 일", "끝났어", "보냈어", "회신 왔어" 같은 요청 표현은 AGENTS.md "요청별 스킬·역할" 표에 적는다(Phase 1 틀)
+- 별도 역할은 두지 않는다. 기계 검사는 스크립트로 충분하고, 반영은 승인을 받아 본 세션에서 쓰는 일이라 새 컨텍스트의 이점이 작다
+
 만든 뒤 AGENTS.md "요청별 스킬·역할" 표에 스킬·역할 목록과 호출 방법(`$이름`, 역할의 실행 방식)을 적는다.
 
 ---
@@ -758,11 +802,11 @@ AI 코딩의 대표적인 실패(요구사항 오정렬, 피드백 루프 부재
 
 1. **BACKLOG 점검**: Unblock trigger를 점검하고, 새로 풀린 항목이 있으면 PLAN 승격 여부를 사용자에게 묻고 답을 받은 뒤에만 옮긴다 (답이 없으면 BACKLOG에 둠)
 2. **PROGRESS 보관 점검**: 당월 이외 기록이 있으면 보관 후보로 보고한다 (자동 이동 금지)
-3. PLAN.md의 미완료 작업 중 우선순위가 가장 높고, 다른 세션이 잡지 않은 항목을 고른다
+3. PLAN.md의 미완료 작업 중 우선순위가 가장 높고, 다른 세션이 잡지 않은 항목을 고른다. 항목의 `[사용자]` 줄에 번호(USER_TASKS.md `H-NN`)가 있으면 그 사용자 일에 기대지 않는 부분만 처리하고, 남는 게 없으면 "사용자 대기(H-NN)"로 건너뛴다
 4. **요구사항 게이트**: 수용 기준이 모호하면 `$clarify-requirements`로 사용자와 정렬한 뒤 진행한다 (명확하면 건너뜀). 비대화 실행이면 실행하지 않고 질문을 남긴다
 5. **이해 단계**: 관련 코드 구조를 파악한다 (Graphify가 있으면 grep 전에 `graphify query`/`explain`)
 6. 항목을 `[~] (담당)`으로 바꾸고, 맞는 스킬·역할이 있으면 쓰고 없으면 직접 수행한다
-7. 진행 중 외부 의존성으로 막히면 `[!]`로 표시하고 BACKLOG.md로 옮긴다 (Blocker / Unblock trigger 명시)
+7. 진행 중 외부 의존성으로 막히면 `[!]`로 표시하고 BACKLOG.md로 옮긴다 (Blocker / Unblock trigger 명시). 사람만 할 수 있는 일(발송·승인·로그인·판정)이 생기면 BACKLOG가 아니라 USER_TASKS.md에 행을 더하고 PLAN `[사용자]` 줄에 번호를 적는다
 8. 완료 후 관련 테스트·검증을 실행한다
 9. **PROGRESS.md에 세션 기록을 더한 뒤 PLAN.md의 해당 줄을 바로 지운다** (BACKLOG 이동·승격 사실 포함, `[x]` 표시 금지). 기록에는 **사용한 스킬·역할과 결과(성공/실패/우회)**를 넣는다 (manage-skills의 세션 기록 점검 자료)
 10. 다음 작업이 있으면 1로 돌아간다 (`--max-tasks N`으로 횟수 제한)
@@ -779,7 +823,7 @@ BACKLOG/PROGRESS 보관 점검 → PLAN.md 읽기 → 작업 선택 → **요구
 - 외부 의존성으로 막히면 BACKLOG.md로 옮긴다 (자동 진행 금지)
 - BACKLOG → PLAN 승격은 사용자 승인 필수
 - 하위 에이전트는 동시에 최대 3개
-- commit, push, 배포, 메시지 발송, 비용이 드는 외부 호출은 사용자가 그 작업을 요청했을 때만 한다. 작업 승인은 이런 외부 작업의 승인을 포함하지 않는다
+- commit, push, 배포, 메시지 발송, 비용이 드는 외부 호출은 사용자가 그 작업을 요청했을 때만 한다. 작업 승인은 이런 외부 작업의 승인을 포함하지 않는다. 요청이 없으면 USER_TASKS.md에 승인 행으로 남긴다
 - 샌드박스 밖 실행(네트워크, 작업 폴더 밖 쓰기)이 필요하면 그 명령만 이유와 함께 승인을 요청하고, 승인을 못 받으면 "미실행"으로 기록한다
 
 ---
@@ -873,10 +917,10 @@ BACKLOG/PROGRESS 보관 점검 → PLAN.md 읽기 → 작업 선택 → **요구
 ```
 Phase 0 → Codex가 읽는 범위 확인 (시작 위치, Git 유무, 다른 도구 설정)
 Phase 1 → AGENTS.md (기존 업무 문서가 있으면 먼저 읽고 경로로 연결)
-Phase 2 → PLAN.md + PROGRESS.md + BACKLOG.md (작업 리스트가 있으면 그것을 원본으로)
+Phase 2 → PLAN.md + PROGRESS.md + BACKLOG.md + USER_TASKS.md (+ REQUESTS.md) (작업 리스트가 있으면 그것을 원본으로, 사람 일은 USER_TASKS로)
 Phase 3 → 파일 관리 정책 (개인 / 팀 공유 / 저장소 밖 작업 공간)
 Phase 4 → 프로젝트 유형 판단 → 스킬·역할 추천 (승인 후 다음 단계)
-Phase 5 → 스킬(.agents/skills/) + 역할(.codex/agents/) 생성 (정리 세트 + 엔지니어링 세트 포함)
+Phase 5 → 스킬(.agents/skills/) + 역할(.codex/agents/) 생성 (정리 세트 + 엔지니어링 세트 + 사람 일 관리 세트: user-tasks, 선택 track-request/draft-message)
 Phase 6 → 레퍼런스(.agents/references/: conventions, cross-reference, safe-cleanup-strategy, CONTEXT)
 Phase 7 → verify-implementation, manage-skills, archive-progress (+ 선택: verify-baseline-integrity)
 Phase 8 → auto-work

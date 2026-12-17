@@ -4,6 +4,7 @@ AI 코딩 에이전트가 프로젝트 규칙을 지키며 일하도록 작업 �
 
 - 프로젝트 지침 파일 (도구마다 이름이 다름)
 - **PLAN.md / PROGRESS.md / BACKLOG.md** 작업 관리 체계
+- **USER_TASKS.md**: 사용자만 할 수 있는 일(발송·승인·로그인·판정)을 AI 작업과 나눠 관리 (`user-tasks` 스킬). 다른 사람에게 자료·회신을 받으면 **REQUESTS.md** 요청·회신 관리표 (`track-request` 스킬)
 - 반복 작업 스킬 (현황 `status`, 자율 작업 `auto-work`, 검증 `verify-implementation` 등)
 - 첫 작업 한 건으로 셋업을 확인하는 절차
 
@@ -33,6 +34,7 @@ git clone https://github.com/heejun8609/Agentic-Workflow-Project-setup.git ~/age
 | 검토 역할 | `.claude/agents/*.md` | `.kiro/agents/*.md` | `.codex/agents/*.toml` + 하위 에이전트, 읽기 전용 `codex exec` |
 | 모델 분담 워크플로우 | — | `.kiro/workflows/*.workflow.json` (선택 Phase 9) | 오케스트레이터 스킬 + `codex exec -m` (선택 Phase 9) |
 | 진행 기록 보관 | `.claude/progress/` | `.kiro/progress/` | `.agents/progress/` |
+| 범용 템플릿 (사람 일 관리 세트 등) | [`claude-code/templates/`](claude-code/templates/) | [`kiro/templates/`](kiro/templates/) | [`codex/templates/`](codex/templates/) |
 
 ## 여러 도구를 함께 쓸 때
 
@@ -44,5 +46,6 @@ git clone https://github.com/heejun8609/Agentic-Workflow-Project-setup.git ~/age
 ## 유지보수 규칙
 
 - 실행 프롬프트는 자기 폴더 밖의 파일에 기대지 않습니다. 공통 내용이라도 각 판에 들어 있어야 합니다. 에이전트가 링크 하나만 받거나 파일을 첨부받아 쓰기 때문입니다.
-- 공통 규칙(작업 관리 방식, auto-work 안전장치, 스킬·에이전트 품질 기준)을 바꾸면 세 판을 모두 확인합니다. 한 판에만 반영하면 이유를 커밋 메시지에 적습니다.
+- 공통 규칙(작업 관리 방식, 사람 일 관리 세트, auto-work 안전장치, 스킬·에이전트 품질 기준)을 바꾸면 세 판을 모두 확인합니다. 한 판에만 반영하면 이유를 커밋 메시지에 적습니다.
 - 도구 동작을 확인한 버전은 각 사용 설명서에 적습니다.
+- 템플릿의 검사 스크립트(`user_tasks.py`, `check_requests.py`)는 세 판이 같은 파일입니다. 한 판을 고치면 나머지 두 판에 그대로 복사합니다.

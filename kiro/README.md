@@ -45,6 +45,7 @@
 
 - 프로젝트를 분석하여 **steering 파일**(`.kiro/steering/`, AI 지시사항) 생성
 - **PLAN.md** / **PROGRESS.md** / **BACKLOG.md**로 작업 관리 체계 구축 (의존성 차단 작업은 BACKLOG로 분리, 완료 항목은 PROGRESS로 자동 이관)
+- **USER_TASKS.md**로 사용자만 할 수 있는 일(발송·승인·로그인·회의·판정)을 AI 작업과 나눠 관리하고, 필요하면 **REQUESTS.md**로 다른 사람에게 받을 자료·회신을 관리
 - **PROGRESS.md 월별 archive** (`.kiro/progress/YYYY-MM.md`)로 진행 기록이 비대해지지 않게 분할 보관
 - 프로젝트에 맞는 **커스텀 스킬/에이전트** 설계 및 생성
 - **자율 워크플로우**로 AI가 반복 작업을 자동 수행
@@ -66,6 +67,8 @@
 | **범용성** | 웹, 백엔드, 모바일, 데이터, 인프라 등 어떤 프로젝트에든 동일한 프롬프트로 적용 가능 |
 | **복사-붙여넣기 셋업** | 프롬프트 2~5개를 순서대로 입력하는 것만으로 AI 에이전트 환경이 완성됨 |
 | **세션 간 연속성** | PLAN.md / PROGRESS.md / BACKLOG.md를 통해 AI가 이전 세션의 맥락과 차단 작업을 이어받음. 완료 항목은 PROGRESS로 자동 이관되어 PLAN은 항상 TODO만 유지 |
+| **사람 일과 AI 일 분리** | USER_TASKS.md와 `/user-tasks`가 사용자 차례를 기한순(D-day)으로 보여 주고, 끝났다고 알리면 PROGRESS 기록과 풀린 AI 작업 제안까지 이어 줌. 에이전트는 발송·승인을 대신하지 않고 행으로 남김 |
+| **요청·회신 추적** | (선택) REQUESTS.md + `/track-request`가 초안 저장·발송·회신·해소를 이벤트마다 관련 문서에 한 번에 반영하고, 검사 스크립트가 상태 값·기한 경과·발송 할 일 짝을 확인 |
 | **진행 기록 분할 보관** | PROGRESS.md는 당월 entries만 유지하고, 이전 월은 `.kiro/progress/YYYY-MM.md`로 archive — 파일이 비대해지지 않음 |
 | **스킬/에이전트 분리** | 정형 작업(스킬)과 자율 작업(에이전트)을 명확히 분리하여 예측 가능한 AI 활용 |
 | **품질 기준 내장** | 스킬 생성 시 필수 섹션, PASS/FAIL 기준, 예외사항 등 품질 체크리스트가 강제됨 |
@@ -195,16 +198,19 @@ kiro-cli chat
 - agent-rules.md: AI Instructions (파일을 읽은 후 수정, 테스트 필수, 커밋 금지, 서브에이전트 최대 3개) + Custom Skills & Agents 섹션 (빈 테이블로)
   - 4번에서 분석·문서형으로 판단되면 "테스트 필수"를 이렇게 바꿔: 분석 대상은 고치지 않음, 실행하지 못한 확인은 PASS가 아니라 "미실행"과 이유로 적음, 근거는 파일 경로와 행 번호로 붙임
 
-### 2. PLAN.md + PROGRESS.md + BACKLOG.md 생성
-- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**. 기존 작업 리스트가 있으면 그 작업 ID·완료 기준을 그대로 쓰고 원본 경로를 상단에 적기. 발송·승인·설치처럼 사람이 할 일은 "초안 준비"까지만 PLAN에 두기
+### 2. PLAN.md + PROGRESS.md + BACKLOG.md + USER_TASKS.md 생성
+- PLAN.md: **지금 즉시 진행 가능한** TODO 체크리스트 (P0/P1/P2, [ ]/[~]/[!]). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. **완료 항목은 PLAN.md에 남기지 않음 — 즉시 PROGRESS.md로 이관**. 기존 작업 리스트가 있으면 그 작업 ID·완료 기준을 그대로 쓰고 원본 경로를 상단에 적기. 발송·승인·설치처럼 사람이 할 일은 "초안 준비"까지만 PLAN에 두고, 항목마다 첫 하위 줄에 `- [사용자] H-NN` 또는 `- [사용자] 없음`
 - PROGRESS.md: Active 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.kiro/progress/YYYY-MM.md`)
 - BACKLOG.md: 외부 의존성 차단 작업 ([BL-NN] ID, Blocker / Unblock trigger / Owner / Linked PLAN section 메타 필수)
+- USER_TASKS.md: 사용자만 할 수 있는 일(발송, 승인·결정, 자격 증명, 회의·자료, 외부 환경, 판정, 화면 확인)을 `H-NN` 행으로. 가이드 폴더의 `kiro/templates/USER_TASKS.md` 템플릿을 복사
+- (다른 사람에게 자료·회신을 받는 프로젝트면) REQUESTS.md: 가이드 폴더의 `kiro/templates/REQUESTS.md` 템플릿을 복사
 - agent-rules.md에 추가 규칙:
   - 세션 시작 시 세 파일 모두 읽기 + PROGRESS.md의 당월 이외 entries archive 후보 보고
   - BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 필요
   - 작업 완료 시 PROGRESS.md 기록 후 PLAN.md에서 해당 줄 즉시 삭제 ([x]로 남기지 않음)
+  - 사람 일은 대신하지 않고 USER_TASKS.md에 적기, 세션 시작 시 7일 안 기한 알리기
 
-### 3. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 말 것 — .kiro/settings/ 등 다른 Kiro 설정까지 빠짐)
+### 3. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, USER_TASKS.md, REQUESTS.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 말 것 — .kiro/settings/ 등 다른 Kiro 설정까지 빠짐)
 (단, 워크스페이스 루트가 Git 저장소가 아니면 — 예: 저장소의 상위 폴더를 열었거나 Git이 아닌 다운로드본이면 — .gitignore는 건드리지 말고 작업 파일을 워크스페이스 루트에 둬)
 
 ### 4. 스킬/에이전트 추천
@@ -212,6 +218,7 @@ kiro-cli chat
 - 코드 개발형(코드를 고치고 테스트로 검증): 정리 세트(cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트)와 clarify-requirements, tdd, diagnose-bug를 기본으로 포함
 - 분석·문서형(기존 코드·자료를 읽고 분석서·진단 보고서를 만들며, 분석 대상은 고치지 않음): 정리 세트·tdd는 빼고, clarify-requirements, diagnose-bug(수정 없는 정적판), cleanup-auditor(읽기 전용판)에 더해 분석 섹션 작성, 문서 근거 검증(인용한 파일·행 확인), 기준선 검사, 읽기 전용 검토 에이전트, 메시지 초안 스킬을 추천
 - 혼합: 지금 단계 기준으로 고름
+- 모든 유형: 사람 일 관리 세트(user-tasks, REQUESTS.md를 쓰면 track-request·draft-message)를 기본으로 포함
 판단 결과와 근거를 먼저 보여 줘. 그다음 프로젝트에 필요한 Skills, Agents를 카테고리별로 추천해줘:
 프로젝트관리 / 파이프라인 / 품질검증 / 분석진단 / 코드생성 / 문서릴리스 / 에이전트
 각각 이름, 설명, 사용 상황, 워크플로우 3~5단계를 포함해서.
@@ -268,10 +275,13 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 | 요구사항 | `clarify-requirements` | 실행 전 요구사항 정렬 (grilling, 기본 포함) |
 | 품질검증 | `tdd` | 테스트 선행 Red-Green-Refactor (기본 포함) |
 | 분석·진단 | `diagnose-bug` | 버그 근본원인 진단 (기본 포함) |
+| 사람 일 | `user-tasks` | 사용자 할 일(USER_TASKS.md) 기한순 보기·완료·추가 (기본 포함) |
+| 사람 일 | `track-request` | 요청·회신 이벤트 반영 (REQUESTS.md를 쓸 때) |
 | 에이전트 | `quality-auditor` | 데이터셋 품질 종합 감사 |
 | 에이전트 | `cleanup-auditor` | 죽은 코드·파일·기술부채 종합 감사 (기본 포함, 제안만) |
 
 > 전체 예시: [`examples/bmw-ml-dataset/`](examples/bmw-ml-dataset/)
+> 예시 폴더는 사람 일 관리 세트(USER_TASKS.md, `user-tasks`, `track-request`)를 넣기 전에 만들었습니다. 이 세트의 모양은 [`templates/`](templates/)를 보세요.
 
 </details>
 
@@ -299,6 +309,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - auto-work 스킬 (PLAN.md 자율 루프, --max-tasks N) — 작업 실행 전 clarify-requirements 게이트 + graphify query 이해 단계 포함, 완료 시 PROGRESS.md 기록(사용 스킬·실행 결과 포함) + PLAN.md 항목 삭제까지 자동 처리
 - 코드 개발형이면 기본 포함 정리 세트: cleanup-deadcode, cleanup-files, refactor-safe 스킬 + cleanup-auditor 에이전트 (모두 safe-cleanup-strategy.md의 5단계 모델 준수 — 자동 삭제 금지, 사용자 승인 후 제거·검증)
 - 코드 개발형이면 기본 포함 엔지니어링 워크플로우 세트: clarify-requirements (실행 전 요구사항 정렬), tdd (테스트 선행), diagnose-bug (버그 근본원인 진단)
+- 모든 유형에 기본 포함 사람 일 관리 세트: user-tasks (사용자 할 일 보기·완료·추가·검사). REQUESTS.md를 쓰면 track-request (요청·회신 이벤트 반영), draft-message (맥락 점검표가 있는 메시지 초안)도. SKILL.md와 검사 스크립트는 가이드 폴더의 `kiro/templates/skills/`에서 복사하고 `{…}` 자리를 바꿈
 - 분석·문서형이면 정리 세트와 tdd는 만들지 말고, 앞에서 승인한 대체 세트를 만들기 (clarify-requirements는 그대로, diagnose-bug는 수정 없는 정적판, cleanup-auditor는 읽기 전용판, safe-cleanup-strategy.md는 탐지·분류·보고 3단계만)
 
 완료 후 .kiro/steering/agent-rules.md의 Skills 섹션에 전체 스킬 목록 테이블 추가해줘.
@@ -347,7 +358,8 @@ description: 데이터셋 품질을 검증합니다 — 스키마, 분포, 중�
 | steering | 왼쪽 활동 막대의 Kiro 아이콘 > Agent Steering & Skills | product, tech, structure, agent-rules(always)와 참조 문서 4개(manual)가 보임 |
 | 스킬 | 채팅 입력창에 `/` 입력 | 만든 스킬 이름이 슬래시 명령 목록에 보임 |
 | 에이전트 | 채팅 입력창 아래 막대의 에이전트 이름 클릭 | WORKSPACE 아래에 만든 에이전트가 보임 |
-| 작업 파일 | 프로젝트 루트에서 `ls PLAN.md PROGRESS.md BACKLOG.md .kiro/steering .kiro/skills` | 파일과 폴더가 모두 있음 |
+| 작업 파일 | 프로젝트 루트에서 `ls PLAN.md PROGRESS.md BACKLOG.md USER_TASKS.md .kiro/steering .kiro/skills` | 파일과 폴더가 모두 있음 |
+| 사람 일 연결 | `python3 .kiro/skills/user-tasks/scripts/user_tasks.py check` (REQUESTS.md를 쓰면 `--requests REQUESTS.md`) | 판정 PASS (FAIL 0) |
 | 첫 실행 | `/status` | PLAN·BACKLOG 집계와 다음 권장 작업이 나옴 |
 | 생성물 검토 | `structure.md`의 폴더 구조, `PLAN.md`의 항목, 스킬 `## 참조` 경로를 직접 읽어 봄 | 실제 프로젝트와 맞음 ([12. 사용 시 주의사항](#12-사용-시-주의사항)) |
 
@@ -371,20 +383,23 @@ description: 데이터셋 품질을 검증합니다 — 스키마, 분포, 중�
 2. PLAN.md 생성 — **지금 즉시 진행 가능한** 개선 TODO 체크리스트 (P0/P1/P2 우선순위, [ ]/[~]/[!] 상태 — **[x]는 사용하지 않음, 완료 시 PROGRESS.md로 즉시 이관**). 상단에 BACKLOG.md 링크 + 완료 이력은 PROGRESS.md 참조 안내. 기존 작업 리스트가 있으면 그 ID·완료 기준을 그대로 쓰기
 3. PROGRESS.md 생성 — Active 작업 테이블 + "이번 달 세션 요약" 섹션 (당월 entries만 유지). 상단에 archive 안내(`.kiro/progress/YYYY-MM.md`)
 4. BACKLOG.md 생성 — 외부 의존성 차단 작업을 [BL-NN] ID로 분리. 각 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section 메타 명시
-5. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 않음). 단, 워크스페이스 루트가 Git 저장소가 아니면(저장소의 상위 폴더를 열었거나 Git이 아닌 다운로드본) .gitignore는 건드리지 말고 작업 파일을 워크스페이스 루트에 둠
+4-1. USER_TASKS.md 생성 — 사용자만 할 수 있는 일을 `H-NN` 행으로 (가이드 폴더의 `kiro/templates/USER_TASKS.md` 복사). PLAN 항목마다 첫 하위 줄 `- [사용자] H-NN` 또는 `- [사용자] 없음`. 다른 사람에게 자료·회신을 받는 프로젝트면 REQUESTS.md도 (`kiro/templates/REQUESTS.md`)
+5. .gitignore에 PLAN.md, PROGRESS.md, BACKLOG.md, USER_TASKS.md, REQUESTS.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/ 추가 (.kiro/ 전체는 제외하지 않음). 단, 워크스페이스 루트가 Git 저장소가 아니면(저장소의 상위 폴더를 열었거나 Git이 아닌 다운로드본) .gitignore는 건드리지 말고 작업 파일을 워크스페이스 루트에 둠
 6. agent-rules.md에 세션 시작 규칙 추가:
    - 세 파일(PLAN/PROGRESS/BACKLOG) 먼저 읽기
    - PROGRESS.md의 당월 이외 entries는 archive 후보로 보고 (자동 이동 금지)
    - BACKLOG의 Unblock trigger 점검, 차단되면 PLAN→BACKLOG 이동, 승격은 사용자 승인 후에만
    - 작업 완료 시 PROGRESS.md 기록 후 PLAN.md에서 해당 줄 즉시 삭제 ([x] 사용 금지)
    - 멀티에이전트 잠금 규칙
+   - 사람 일은 대신하지 않고 USER_TASKS.md에 행으로 적기, 세션 시작 시 7일 안 기한 알리기
 
 완료 후 아래 항목을 자체 검증하고, 문제가 있으면 수정해:
 - structure.md에 프로젝트 구조가 정확히 반영되었는가
 - PLAN.md의 TODO 항목들이 실제로 의미 있는 개선사항이며 모두 즉시 진행 가능한가 (의존성 차단 항목은 BACKLOG로 이동되었는가, 완료 항목 [x]는 PLAN.md에 남아있지 않은가)
 - PROGRESS.md에 archive 안내(.kiro/progress/)가 명시되었는가
 - BACKLOG.md의 모든 항목에 Blocker / Unblock trigger / Owner / Linked PLAN section이 빠짐없이 기재되었는가
-- .gitignore에 7개 패턴(PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/)이 추가되었는가
+- PLAN 항목마다 `[사용자]` 첫 하위 줄이 있고, 적힌 번호가 USER_TASKS.md에 있는가
+- .gitignore에 9개 패턴(PLAN.md, PROGRESS.md, BACKLOG.md, USER_TASKS.md, REQUESTS.md, .kiro/steering/, .kiro/skills/, .kiro/agents/, .kiro/progress/)이 추가되었는가 (워크스페이스 루트가 Git이 아니면 건너뜀)
 ````
 
 <details>
@@ -434,6 +449,7 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 - 코드 개발형(코드를 고치고 테스트로 검증): 정리 세트(cleanup-deadcode, cleanup-files, refactor-safe, cleanup-auditor) + clarify-requirements, tdd, diagnose-bug
 - 분석·문서형(기존 코드·자료를 읽고 분석서·진단 보고서를 만들며, 분석 대상은 고치지 않음): 정리 세트·tdd 제외. clarify-requirements, diagnose-bug(수정 없는 정적판), cleanup-auditor(읽기 전용판)에 더해 분석 섹션 작성, 문서 근거 검증(인용한 파일·행 확인), 기준선 검사, 읽기 전용 검토 에이전트, 메시지 초안 스킬
 - 혼합: 지금 단계 기준으로 고름
+- 모든 유형: 사람 일 관리 세트(user-tasks, REQUESTS.md를 쓰면 track-request·draft-message)
 분석·문서형으로 판단되면 agent-rules.md의 "테스트 필수" 규칙을 "분석 대상은 고치지 않음, 실행하지 못한 확인은 '미실행'과 이유로 적음, 근거는 파일 경로와 행 번호"로 바꿔.
 이 프로젝트에 필요한 Skills과 Agents를 추천해줘.
 카테고리: 프로젝트관리 / 파이프라인 / 품질검증 / 분석진단 / 코드생성 / 문서릴리스 / 에이전트
@@ -516,6 +532,10 @@ Tech Stack: Python 3.11, pandas, scikit-learn, pytest, DVC
 분석·문서형이면 정리 세트와 tdd 대신 Prompt 2에서 승인한 대체 세트를 생성:
 - clarify-requirements는 그대로, diagnose-bug는 수정 없는 정적판, cleanup-auditor는 읽기 전용판
 - safe-cleanup-strategy.md는 탐지·분류·보고 3단계만 쓰는 읽기 전용판
+
+기본 포함 사람 일 관리 세트도 함께 생성 (모든 프로젝트 공통):
+- user-tasks (사용자 할 일 보기·완료·추가·`--check`). REQUESTS.md를 쓰면 track-request, draft-message도
+- SKILL.md와 검사 스크립트(`user_tasks.py`, `check_requests.py`)는 가이드 폴더의 `kiro/templates/skills/`에서 `.kiro/skills/`로 복사하고 `{…}` 자리를 바꿈
 
 완료 후 .kiro/steering/agent-rules.md에 스킬/에이전트 목록 테이블 추가.
 
@@ -602,6 +622,7 @@ auto-work 스킬을 생성해줘:
 PLAN.md에서 작업 선택 → 실행 → 검증 → 기록 → 반복
 - 작업 완료 시: PROGRESS.md에 세션 entry 추가 + PLAN.md에서 해당 줄 즉시 삭제 ([x] 사용 금지)
 - 세션 시작 시 PROGRESS.md의 당월 이외 entries archive 후보 보고
+- PLAN 항목의 `[사용자]` 줄에 번호가 있으면 그 사용자 일은 하지 않고 건너뜀. 작업 중 사람 일이 생기면 USER_TASKS.md에 행 추가
 안전장치: --max-tasks N(기본 3), 실패 시 [!] 표시, 서브에이전트 최대 3개
 
 생성 후 한 건만 확인하며 실행해줘:
@@ -681,7 +702,7 @@ kiro-cli chat             # CLI 기준. IDE는 프로젝트 폴더를 열고 새
 
 `inclusion: always` steering(product/tech/structure/agent-rules)이 모든 대화에 자동 포함됩니다.
 
-AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BACKLOG의 Unblock trigger 점검 결과)를 보고합니다.
+AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BACKLOG의 Unblock trigger 점검 결과)를 보고합니다. USER_TASKS.md의 7일 안 기한(내가 할 일)도 함께 알려 줍니다.
 
 ### 자주 쓰는 명령
 
@@ -689,6 +710,8 @@ AI가 자동으로 PLAN.md, PROGRESS.md, BACKLOG.md를 읽고 현재 상태(+ BA
 
 ```
 /status                                  # 현재 상태 + 다음 작업 확인
+/user-tasks                              # 내가 할 일을 기한순으로 (끝나면 "H-03 완료: …")
+/track-request M1 발송 12/18             # (REQUESTS.md를 쓰면) 보냈다·회신 왔다를 관련 문서에 한 번에 반영
 /auto-work --max-tasks 1 --interactive   # 처음에는 한 건씩 확인하며 자동 작업
 /auto-work --max-tasks 3                 # 익숙해진 뒤 3건까지 연속
 /clarify-requirements {작업 설명}         # 작업 범위·완료 기준이 모호할 때
@@ -761,6 +784,8 @@ steering(always) 자동 로드 → PLAN.md + PROGRESS.md + BACKLOG.md 읽기
     │
     ├── 수동 작업 ──→ 직접 코딩 ──→ 테스트 ──→ PROGRESS 기록 확인
     │
+    ├── 내 할 일 ──→ /user-tasks ──→ 발송·승인·로그인 ──→ "H-NN 완료" ──→ 풀린 AI 작업
+    │
     └── 자동 작업 ──→ /auto-work --max-tasks N
                           │
                           ├── 작업 선택 (PLAN.md)
@@ -784,6 +809,8 @@ your-project/
 ├── PLAN.md                            # 즉시 진행 가능한 작업 TODO ([ ]/[~]/[!] 만, 완료 시 즉시 제거)
 ├── PROGRESS.md                        # 작업 진행 기록 (당월 entries만)
 ├── BACKLOG.md                         # 외부 의존성으로 차단된 작업 (해소 시 PLAN으로 승격)
+├── USER_TASKS.md                      # 사용자만 할 수 있는 일 (H-NN, PLAN `[사용자]` 줄이 번호로 가리킴)
+├── REQUESTS.md                        # (선택) 다른 사람에게 받을 자료·회신 관리표
 ├── .gitignore                         # ← 핵심 파일 패턴 + graphify-out/ 추가됨
 ├── graphify-out/                      # (선택) Graphify 지식 그래프 산출물 — 재생성 가능, 커밋 제외
 │
@@ -811,6 +838,9 @@ your-project/
     │   ├── archive-progress/SKILL.md       # PROGRESS.md 월별 archive (메타)
     │   ├── clarify-requirements/SKILL.md   # 실행 전 요구사항 정렬 (grilling, 기본 포함)
     │   ├── diagnose-bug/SKILL.md           # 버그 근본원인 진단 (기본 포함, 분석·문서형은 정적판)
+    │   ├── user-tasks/                     # 사용자 할 일 (기본 포함, scripts/user_tasks.py)
+    │   ├── track-request/                  # (선택) 요청·회신 이벤트 (scripts/check_requests.py)
+    │   ├── draft-message/SKILL.md          # (선택) 메시지 초안 (발송 안 함)
     │   ├── cleanup-deadcode/SKILL.md       # 미사용 코드 정리 (코드 개발형)
     │   ├── cleanup-files/SKILL.md          # 고아 파일·빈 폴더 정리 (코드 개발형)
     │   ├── refactor-safe/SKILL.md          # 동작 보존 리팩토링 (코드 개발형)
@@ -839,6 +869,8 @@ your-project/
 | `PROGRESS.md` | **당월** 완료 작업 기록 (Active 테이블 + 이번 달 세션 요약) | AI가 세션별 기록 + 자동 archive |
 | `.kiro/progress/YYYY-MM.md` | 과거 월 PROGRESS archive — 월별로 자동 분할 보관 | `/archive-progress` 스킬이 생성/갱신 |
 | `BACKLOG.md` | 외부 의존성 차단 작업 ([BL-NN] + Blocker/Unblock trigger/Owner/Linked PLAN) | AI 제안 + 사용자 승인 후 PLAN 승격 |
+| `USER_TASKS.md` | 사용자만 할 수 있는 일 (`H-NN`, 기한, 끝나면 AI가 할 일) — 끝나면 행을 지우고 PROGRESS.md에 근거 | `/user-tasks`로 AI가 갱신, 완료는 사용자가 알림 |
+| `REQUESTS.md` | (선택) 요청 묶음(M)·항목의 상태 (초안→발송→회신→해소) | `/track-request`로 AI가 갱신, 발송·회신은 사용자가 알림 |
 | `.kiro/skills/*/SKILL.md` | 반복 작업 정형화 (스킬) | 사용자 승인 후 AI 생성 |
 | `.kiro/agents/*.md` | 자율 실행 에이전트 | 사용자 승인 후 AI 생성 |
 | `.kiro/steering/` 의 나머지 `*.md` | 스킬/에이전트가 참조하는 공유 지식 (`inclusion: manual`, 채팅에서 `#파일명`으로 첨부) | AI가 생성, 사용자 검토 |
@@ -928,7 +960,7 @@ find .kiro/skills -name 'SKILL.md' -exec sh -c '
 **방법 A**: steering·스킬·에이전트만 커밋 (권장)
 ```bash
 # .gitignore 수정: .kiro/steering/, .kiro/skills/, .kiro/agents/ 줄 제거
-# PLAN.md, PROGRESS.md, BACKLOG.md, .kiro/progress/는 개인별 유지
+# PLAN.md, PROGRESS.md, BACKLOG.md, USER_TASKS.md, REQUESTS.md, .kiro/progress/는 개인별 유지
 git add .kiro/steering .kiro/skills .kiro/agents && git commit -m "Add Kiro agent setup"
 ```
 
@@ -1049,9 +1081,9 @@ P2: 코드 리팩토링
 
 ### .gitignore 전략
 
-- 기본 설정은 PLAN.md, PROGRESS.md, BACKLOG.md, `.kiro/steering/`, `.kiro/skills/`, `.kiro/agents/`, `.kiro/progress/` 모두 `.gitignore`에 추가합니다. 이렇게 하면 **팀원과 AI 설정을 공유할 수 없습니다**.
+- 기본 설정은 PLAN.md, PROGRESS.md, BACKLOG.md, USER_TASKS.md, REQUESTS.md, `.kiro/steering/`, `.kiro/skills/`, `.kiro/agents/`, `.kiro/progress/` 모두 `.gitignore`에 추가합니다. 이렇게 하면 **팀원과 AI 설정을 공유할 수 없습니다**.
 - `.kiro/` 전체를 `.gitignore`에 넣지 마세요. `.kiro/settings/`(MCP·권한), `.kiro/specs/`, `.kiro/hooks/` 등 이 셋업과 무관한 Kiro 설정까지 빠집니다.
-- 팀 공유가 필요하면 `.kiro/steering/`을 `.gitignore`에서 제거하여 커밋하고, PLAN.md/PROGRESS.md/BACKLOG.md는 개인별로 유지하는 것을 권장합니다.
+- 팀 공유가 필요하면 `.kiro/steering/`을 `.gitignore`에서 제거하여 커밋하고, PLAN.md/PROGRESS.md/BACKLOG.md/USER_TASKS.md/REQUESTS.md는 개인별로 유지하는 것을 권장합니다.
 - BACKLOG.md를 팀과 공유하면 외부 의존성 차단 현황을 함께 추적할 수 있어 유용합니다. 팀 단위 운영을 원하면 BACKLOG.md만 별도로 커밋하는 전략도 가능합니다.
 - `.kiro/skills/`와 `.kiro/agents/`를 팀과 공유하려면 별도 브랜치로 관리하거나, `.gitignore`에서 해당 패턴을 제거하세요 (Kiro 문서도 팀이 같은 워크플로우를 쓰도록 `.kiro/skills/`의 버전 관리를 권장).
 
